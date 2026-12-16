@@ -1,0 +1,194 @@
+"use server";
+
+import { del, head } from "@vercel/blob";
+import { eq, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db } from "@/db";
+import { entries, photos } from "@/db/schema";
+import { entryPhotoPrefix, isUuid } from "@/lib/entries";
+import { requireSignIn } from "@/lib/session";
+
+export type FormState = { error?: string; saved?: boolean } | undefined;
+
+function text(formData: FormData, key: string): string | null {
+  const value = String(formData.get(key) ?? "").trim();
+  return value === "" ? null : value;
+}
+
+function dateOrNull(value: string | null): string | null {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
+export async function createEntry(_state: FormState, formData: FormData): Promise<FormState> {
+  await requireSignIn();
+  const title = text(formData, "title");
+  if (!title) return { error: "Give the date a title." };
+
+  const [entry] = await db
+    .insert(entries)
+    .values({
+      title,
+      placeName: text(formData, "placeName"),
+      dateOn: dateOrNull(text(formData, "dateOn")),
+      description: text(formData, "description"),
+    })
+    .returning({ id: entries.id });
+
+  revalidatePath("/");
+  redirect(`/entries/${entry.id}`);
+}
+
+export async function updateEntry(
+  entryId: string,
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireSignIn();
+  if (!isUuid(entryId)) return { error: "Unknown entry." };
+  const title = text(formData, "title");
+  if (!title) return { error: "Give the date a title." };
+
+  await db
+    .update(entries)
+    .set({
+      title,
+      placeName: text(formData, "placeName"),
+      dateOn: dateOrNull(text(formData, "dateOn")),
+      description: text(formData, "description"),
+      updatedAt: new Date(),
+    })
+    .where(eq(entries.id, entryId));
+
+  revalidatePath("/");
+  revalidatePath(`/entries/${entryId}`);
+  return { saved: true };
+}
+
+export async function deleteEntry(entryId: string): Promise<void> {
+  await requireSignIn();
+  if (!isUuid(entryId)) return;
+
+  const rows = await db
+    .select({ pathname: photos.blobPathname })
+    .from(photos)
+    .where(eq(photos.entryId, entryId));
+  if (rows.length > 0) await del(rows.map((r) => r.pathname));
+  await db.delete(entries).where(eq(entries.id, entryId)); // photos rows cascade
+
+  revalidatePath("/");
+  redirect("/");
+}
+
+export type UploadedPhoto = {
+  pathname: string;
+  originalFilename: string;
+  takenAt: string | null; // "YYYY-MM-DDTHH:mm:ss", camera local time
+  latitude: number | null;
+  longitude: number | null;
+};
+
+export type AddPhotosResult = {
+  added: number;
+  filledDate: boolean;
+  filledLocation: boolean;
+  error?: string;
+};
+
+function finiteOrNull(value: unknown, limit: number): number | null {
+  return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= limit
+    ? value
+    : null;
+}
+
+/** Records photos that the browser already uploaded to Blob. */
+export async function addPhotos(entryId: string, uploaded: UploadedPhoto[]): Promise<AddPhotosResult> {
+  await requireSignIn();
+  const none = { added: 0, filledDate: false, filledLocation: false };
+  if (!isUuid(entryId)) return { ...none, error: "Unknown entry." };
+
+  const [entry] = await db.select().from(entries).where(eq(entries.id, entryId));
+  if (!entry) return { ...none, error: "Unknown entry." };
+
+  const prefix = entryPhotoPrefix(entryId);
+  const [{ maxOrder }] = await db
+    .select({ maxOrder: sql<number>`coalesce(max(${photos.sortOrder}), -1)::int` })
+    .from(photos)
+    .where(eq(photos.entryId, entryId));
+
+  const rows: (typeof photos.$inferInsert)[] = [];
+  for (const [i, item] of uploaded.entries()) {
+    if (typeof item.pathname !== "string" || !item.pathname.startsWith(prefix)) continue;
+    // Confirm the file really is in the store, and take its size and type from Blob.
+    let blob;
+    try {
+      blob = await head(item.pathname);
+    } catch {
+      continue;
+    }
+    const takenAt =
+      typeof item.takenAt === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(item.takenAt)
+        ? item.takenAt
+        : null;
+    rows.push({
+      entryId,
+      blobPathname: item.pathname,
+      originalFilename: String(item.originalFilename ?? "").slice(0, 255) || null,
+      contentType: blob.contentType,
+      sizeBytes: blob.size,
+      takenAt,
+      latitude: finiteOrNull(item.latitude, 90),
+      longitude: finiteOrNull(item.longitude, 180),
+      sortOrder: maxOrder + 1 + i,
+    });
+  }
+  if (rows.length === 0) return { ...none, error: "No photos could be saved." };
+
+  await db.insert(photos).values(rows).onConflictDoNothing({ target: photos.blobPathname });
+
+  // Fill in the entry's day and map position from the photos if they're still empty.
+  const withDate = rows.find((r) => r.takenAt);
+  const withGps = rows.find((r) => r.latitude != null && r.longitude != null);
+  const fillDate = !entry.dateOn && withDate?.takenAt;
+  const fillGps = entry.latitude == null && withGps;
+  if (fillDate || fillGps) {
+    await db
+      .update(entries)
+      .set({
+        ...(fillDate ? { dateOn: withDate!.takenAt!.slice(0, 10) } : {}),
+        ...(fillGps ? { latitude: withGps!.latitude, longitude: withGps!.longitude } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(entries.id, entryId));
+  }
+
+  revalidatePath("/");
+  revalidatePath(`/entries/${entryId}`);
+  return { added: rows.length, filledDate: Boolean(fillDate), filledLocation: Boolean(fillGps) };
+}
+
+export async function updateCaption(photoId: string, caption: string): Promise<void> {
+  await requireSignIn();
+  if (!isUuid(photoId)) return;
+  const value = caption.trim().slice(0, 2000);
+  const [row] = await db
+    .update(photos)
+    .set({ caption: value === "" ? null : value })
+    .where(eq(photos.id, photoId))
+    .returning({ entryId: photos.entryId });
+  if (row) revalidatePath(`/entries/${row.entryId}`);
+}
+
+export async function deletePhoto(photoId: string): Promise<void> {
+  await requireSignIn();
+  if (!isUuid(photoId)) return;
+  const [row] = await db
+    .select({ entryId: photos.entryId, pathname: photos.blobPathname })
+    .from(photos)
+    .where(eq(photos.id, photoId));
+  if (!row) return;
+  await del(row.pathname);
+  await db.delete(photos).where(eq(photos.id, photoId));
+  revalidatePath("/");
+  revalidatePath(`/entries/${row.entryId}`);
+}
