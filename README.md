@@ -50,3 +50,12 @@ If we outgrow 1 GB, there are two options:
 
 - **Vercel Pro** ($20/month, includes $20 of usage credit). Extra Blob storage is about $0.023 per GB per month.
 - **Cloudflare R2**, about $0.015 per GB per month with 10 GB free.
+
+### Set a location by hand
+
+Dates get their map position from photo GPS, but many photos have none: the phone may not save it, or it is dropped when the photo is shared or uploaded. Those dates need a manual option:
+
+- On the date page, search for a place or tap a map to drop a pin.
+- Save it to the existing `latitude` and `longitude` columns on `entries`. No database change is needed.
+- Photo GPS only fills an empty position, so it will not overwrite one set by hand.
+- Still to decide: which map and place-search service to use. Searches would be sent to that service.
