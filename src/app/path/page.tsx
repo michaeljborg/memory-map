@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { listEntries, photoUrl } from "@/lib/entries";
+import { requireSignIn } from "@/lib/session";
+import { Header } from "../header";
+import { DatePath, type PathDate } from "./date-path";
+import { mockDates } from "./mock-dates";
+
+async function loadDates(): Promise<PathDate[]> {
+  const list = await listEntries();
+  return list.map((entry) => ({
+    id: entry.id,
+    title: entry.title,
+    placeName: entry.placeName,
+    dateOn: entry.dateOn,
+    photoCount: entry.photoCount,
+    coverUrl: entry.coverPathname ? photoUrl(entry.coverPathname) : null,
+    href: `/entries/${entry.id}`,
+  }));
+}
+
+/** Our dates as a winding trail, oldest at the top. /path?mock=1 shows sample dates instead. */
+export default async function PathPage({ searchParams }: PageProps<"/path">) {
+  await requireSignIn();
+  const isMock = (await searchParams).mock === "1";
+  const dates = isMock ? mockDates : await loadDates();
+
+  return (
+    <>
+      <Header />
+      <main className="mx-auto w-full max-w-3xl flex-1 p-4">
+        <div className="mb-4 flex items-center justify-between">
+          <h1 className="text-xl font-semibold">Our path</h1>
+          {dates.length > 0 && (
+            <a href="#path-end" className="text-sm text-stone-500 hover:text-stone-800">
+              Jump to latest ↓
+            </a>
+          )}
+        </div>
+
+        {isMock && (
+          <p className="mb-4 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">
+            Showing sample dates.{" "}
+            <Link href="/path" className="underline">
+              Show our real dates
+            </Link>
+          </p>
+        )}
+
+        {dates.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-stone-300 p-8 text-center text-stone-500">
+            No dates yet.{" "}
+            <Link href="/entries/new" className="underline">
+              Add the first one
+            </Link>{" "}
+            or{" "}
+            <Link href="/path?mock=1" className="underline">
+              see the path with sample dates
+            </Link>
+            .
+          </p>
+        ) : (
+          <DatePath dates={dates} />
+        )}
+      </main>
+    </>
+  );
+}
