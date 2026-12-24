@@ -10,9 +10,11 @@ type Props = {
   takenAt: string | null;
   hasLocation: boolean;
   originalFilename: string | null;
+  /** Shown on the photo, e.g. "Cover". */
+  badge: string | null;
 };
 
-export function PhotoCard({ id, src, caption, takenAt, hasLocation, originalFilename }: Props) {
+export function PhotoCard({ id, src, caption, takenAt, hasLocation, originalFilename, badge }: Props) {
   const [saved, setSaved] = useState(caption ?? "");
   const [draft, setDraft] = useState(caption ?? "");
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -44,7 +46,12 @@ export function PhotoCard({ id, src, caption, takenAt, hasLocation, originalFile
 
   return (
     <div className={`overflow-hidden rounded-xl border border-stone-200 bg-white ${pending ? "opacity-60" : ""}`}>
-      <a href={src} target="_blank" rel="noreferrer" className="block aspect-square bg-stone-100">
+      <a href={src} target="_blank" rel="noreferrer" className="relative block aspect-square bg-stone-100">
+        {badge && (
+          <span className="absolute top-2 left-2 rounded-full bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white">
+            {badge}
+          </span>
+        )}
         {previewFailed ? (
           <span className="flex h-full items-center justify-center p-2 text-center text-xs text-stone-500">
             This browser can&apos;t preview {originalFilename ?? "this photo"} (likely HEIC). It&apos;s saved.

@@ -20,7 +20,7 @@ export default async function HomePage() {
         </div>
 
         {list.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-stone-300 p-8 text-center text-stone-500">
+          <p className="rounded-lg border border-dashed border-stone-400 p-8 text-center text-stone-600">
             No dates yet. Add the first one, then upload its photos.
           </p>
         ) : (

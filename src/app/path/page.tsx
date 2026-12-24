@@ -1,24 +1,31 @@
 import Link from "next/link";
-import { listEntries, photoUrl } from "@/lib/entries";
+import { listEntries, listPhotos, photoUrl } from "@/lib/entries";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../header";
-import { DatePath, type PathDate } from "./date-path";
+import { DatePath, type PathDate, type PathPhoto } from "./date-path";
 import { mockDates } from "./mock-dates";
 
 async function loadDates(): Promise<PathDate[]> {
-  const list = await listEntries();
+  const [list, allPhotos] = await Promise.all([listEntries(), listPhotos()]);
+  const photosByEntry = new Map<string, PathPhoto[]>();
+  for (const { entryId, blobPathname, caption } of allPhotos) {
+    const photos = photosByEntry.get(entryId) ?? [];
+    photos.push({ url: photoUrl(blobPathname), caption });
+    photosByEntry.set(entryId, photos);
+  }
   return list.map((entry) => ({
     id: entry.id,
     title: entry.title,
     placeName: entry.placeName,
     dateOn: entry.dateOn,
+    description: entry.description,
     photoCount: entry.photoCount,
-    coverUrl: entry.coverPathname ? photoUrl(entry.coverPathname) : null,
+    photos: photosByEntry.get(entry.id) ?? [],
     href: `/entries/${entry.id}`,
   }));
 }
 
-/** Our dates as a winding trail, oldest at the top. /path?mock=1 shows sample dates instead. */
+/** Our dates as a winding trail, newest at the top. /path?mock=1 shows sample dates instead. */
 export default async function PathPage({ searchParams }: PageProps<"/path">) {
   await requireSignIn();
   const isMock = (await searchParams).mock === "1";
@@ -30,24 +37,26 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
       <main className="mx-auto w-full max-w-3xl flex-1 p-4">
         <div className="mb-4 flex items-center justify-between">
           <h1 className="text-xl font-semibold">Our path</h1>
-          {dates.length > 0 && (
-            <a href="#path-end" className="text-sm text-stone-500 hover:text-stone-800">
-              Jump to latest ↓
-            </a>
-          )}
+          <div className="flex items-center gap-4">
+            {dates.length > 0 && (
+              <a href="#path-end" className="text-sm text-stone-600 hover:text-stone-800">
+                First date ↓
+              </a>
+            )}
+            <Link href={isMock ? "/path" : "/path?mock=1"} className="btn-secondary text-sm">
+              {isMock ? "Our dates" : "Sample dates"}
+            </Link>
+          </div>
         </div>
 
         {isMock && (
           <p className="mb-4 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">
-            Showing sample dates.{" "}
-            <Link href="/path" className="underline">
-              Show our real dates
-            </Link>
+            Showing sample dates, not our real ones.
           </p>
         )}
 
         {dates.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-stone-300 p-8 text-center text-stone-500">
+          <p className="rounded-lg border border-dashed border-stone-400 p-8 text-center text-stone-600">
             No dates yet.{" "}
             <Link href="/entries/new" className="underline">
               Add the first one
@@ -59,7 +68,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
             .
           </p>
         ) : (
-          <DatePath dates={dates} />
+          <DatePath key={isMock ? "mock" : "real"} dates={dates} />
         )}
       </main>
     </>

@@ -26,6 +26,7 @@ export async function listEntries() {
       title: entries.title,
       placeName: entries.placeName,
       dateOn: entries.dateOn,
+      description: entries.description,
       photoCount: sql<number>`count(${photos.id})::int`,
       coverPathname: sql<string | null>`(array_agg(${photos.blobPathname} order by ${photos.sortOrder}, ${photos.createdAt}) filter (where ${photos.id} is not null))[1]`,
     })
@@ -33,6 +34,18 @@ export async function listEntries() {
     .leftJoin(photos, eq(photos.entryId, entries.id))
     .groupBy(entries.id)
     .orderBy(sql`${entries.dateOn} desc nulls first`, desc(entries.createdAt));
+}
+
+/** Every entry's photos, in the order they show on the entry page. */
+export async function listPhotos() {
+  return db
+    .select({
+      entryId: photos.entryId,
+      blobPathname: photos.blobPathname,
+      caption: photos.caption,
+    })
+    .from(photos)
+    .orderBy(photos.entryId, asc(photos.sortOrder), asc(photos.createdAt));
 }
 
 export async function getEntry(id: string) {

@@ -20,7 +20,7 @@ export function LoginForm() {
         autoFocus
         className="input"
       />
-      {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
+      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
       <button type="submit" disabled={pending} className="btn-primary">
         {pending ? "Checking…" : "Sign in"}
       </button>
