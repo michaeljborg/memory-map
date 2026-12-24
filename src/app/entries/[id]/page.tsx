@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEntry, photoUrl } from "@/lib/entries";
+import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../../header";
 import { updateEntry } from "../actions";
 import { EntryForm } from "../entry-form";
 import { DeleteEntryButton } from "./delete-entry-button";
-import { PhotoCard } from "./photo-card";
+import { PhotoGrid } from "./photo-grid";
 import { PhotoUploader } from "./photo-uploader";
 
 export default async function EntryPage({ params, searchParams }: PageProps<"/entries/[id]">) {
@@ -15,8 +16,10 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
   const data = await getEntry(id);
   if (!data) notFound();
   const { entry, photos } = data;
-  // Set by the new-date form when some of its photos didn't upload.
-  const failed = Number((await searchParams).failed) || 0;
+  // Set by the new-date form: how many of its photos didn't upload, and whether to pick polaroids.
+  const query = await searchParams;
+  const failed = Number(query.failed) || 0;
+  const startChoosing = query.choose === "1" && photos.length > MAX_POLAROIDS;
 
   return (
     <>
@@ -49,7 +52,7 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
           />
         </section>
 
-        <section className="space-y-3">
+        <section id="photos" className="scroll-mt-4 space-y-3">
           <h2 className="text-lg font-semibold">
             Photos <span className="text-stone-600">({photos.length})</span>
           </h2>
@@ -61,19 +64,18 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
           )}
           <PhotoUploader entryId={entry.id} />
           {photos.length > 0 && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {photos.map((photo) => (
-                <PhotoCard
-                  key={photo.id}
-                  id={photo.id}
-                  src={photoUrl(photo.blobPathname)}
-                  caption={photo.caption}
-                  takenAt={photo.takenAt}
-                  hasLocation={photo.latitude != null && photo.longitude != null}
-                  originalFilename={photo.originalFilename}
-                />
-              ))}
-            </div>
+            <PhotoGrid
+              entryId={entry.id}
+              startChoosing={startChoosing}
+              photos={photos.map((photo) => ({
+                id: photo.id,
+                src: photoUrl(photo.blobPathname),
+                caption: photo.caption,
+                takenAt: photo.takenAt,
+                hasLocation: photo.latitude != null && photo.longitude != null,
+                originalFilename: photo.originalFilename,
+              }))}
+            />
           )}
         </section>
 

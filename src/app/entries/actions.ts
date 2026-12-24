@@ -1,12 +1,13 @@
 "use server";
 
 import { del, head } from "@vercel/blob";
-import { eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { entries, photos } from "@/db/schema";
 import { entryPhotoPrefix, isUuid } from "@/lib/entries";
+import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { requireSignIn } from "@/lib/session";
 
 export type FormState = { error?: string; saved?: boolean; id?: string } | undefined;
@@ -178,6 +179,37 @@ export async function updateCaption(photoId: string, caption: string): Promise<v
     .where(eq(photos.id, photoId))
     .returning({ entryId: photos.entryId });
   if (row) revalidatePath(`/entries/${row.entryId}`);
+}
+
+/** Moves the picked photos to the front, in the order given. The rest keep their order. */
+export async function setPolaroids(entryId: string, photoIds: string[]): Promise<{ error?: string }> {
+  await requireSignIn();
+  if (!isUuid(entryId) || !Array.isArray(photoIds)) return { error: "Unknown entry." };
+
+  const rows = await db
+    .select({ id: photos.id })
+    .from(photos)
+    .where(eq(photos.entryId, entryId))
+    .orderBy(asc(photos.sortOrder), asc(photos.createdAt));
+  const picked = [...new Set(photoIds)].filter((id) => rows.some((row) => row.id === id));
+  if (picked.length === 0 || picked.length > MAX_POLAROIDS) {
+    return { error: `Pick 1 to ${MAX_POLAROIDS} photos.` };
+  }
+
+  const rest = rows.map((row) => row.id).filter((id) => !picked.includes(id));
+  const ordered = sql.join(
+    [...picked, ...rest].map((id) => sql`${id}`),
+    sql`, `,
+  );
+  // One statement, so the order can't end up half changed.
+  await db
+    .update(photos)
+    .set({ sortOrder: sql`array_position(array[${ordered}]::uuid[], ${photos.id}) - 1` })
+    .where(and(eq(photos.entryId, entryId), sql`${photos.id} in (${ordered})`));
+
+  revalidatePath("/");
+  revalidatePath(`/entries/${entryId}`);
+  return {};
 }
 
 export async function deletePhoto(photoId: string): Promise<void> {

@@ -2,6 +2,7 @@
 
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useState } from "react";
+import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { formatDay } from "../../format";
 import { createEntry, type FormState } from "../actions";
 import { EntryForm } from "../entry-form";
@@ -63,7 +64,11 @@ export function NewEntryForm() {
       },
     );
     // The date exists now, so any failed photos are retried from its own page.
-    router.push(`/entries/${entryId}${failed > 0 ? `?failed=${failed}` : ""}`);
+    // With more photos than polaroids, it opens ready to pick them.
+    const query = new URLSearchParams();
+    if (failed > 0) query.set("failed", String(failed));
+    if (photos.length - failed > MAX_POLAROIDS) query.set("choose", "1");
+    router.push(`/entries/${entryId}${query.size > 0 ? `?${query}#photos` : ""}`);
     return undefined;
   }
 
@@ -98,6 +103,12 @@ export function NewEntryForm() {
                 photos.some(({ info }) => info.latitude !== null) ? "location found" : "no location found",
               ].join(" · ")}
         </p>
+
+        {photos.length > MAX_POLAROIDS && (
+          <p className="mt-1 text-sm text-stone-600">
+            After saving, you&apos;ll pick which {MAX_POLAROIDS} show as polaroids.
+          </p>
+        )}
 
         {photos.length > 0 && (
           <ul className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6">
