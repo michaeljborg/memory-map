@@ -30,19 +30,21 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
       <main className="mx-auto w-full max-w-3xl flex-1 p-4">
         <div className="mb-4 flex items-center justify-between">
           <h1 className="text-xl font-semibold">Our path</h1>
-          {dates.length > 0 && (
-            <a href="#path-end" className="text-sm text-stone-600 hover:text-stone-800">
-              First date ↓
-            </a>
-          )}
+          <div className="flex items-center gap-4">
+            {dates.length > 0 && (
+              <a href="#path-end" className="text-sm text-stone-600 hover:text-stone-800">
+                First date ↓
+              </a>
+            )}
+            <Link href={isMock ? "/path" : "/path?mock=1"} className="btn-secondary text-sm">
+              {isMock ? "Our dates" : "Sample dates"}
+            </Link>
+          </div>
         </div>
 
         {isMock && (
           <p className="mb-4 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">
-            Showing sample dates.{" "}
-            <Link href="/path" className="underline">
-              Show our real dates
-            </Link>
+            Showing sample dates, not our real ones.
           </p>
         )}
 
