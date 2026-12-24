@@ -9,12 +9,14 @@ import { DeleteEntryButton } from "./delete-entry-button";
 import { PhotoCard } from "./photo-card";
 import { PhotoUploader } from "./photo-uploader";
 
-export default async function EntryPage({ params }: PageProps<"/entries/[id]">) {
+export default async function EntryPage({ params, searchParams }: PageProps<"/entries/[id]">) {
   await requireSignIn();
   const { id } = await params;
   const data = await getEntry(id);
   if (!data) notFound();
   const { entry, photos } = data;
+  // Set by the new-date form when some of its photos didn't upload.
+  const failed = Number((await searchParams).failed) || 0;
 
   return (
     <>
@@ -51,6 +53,12 @@ export default async function EntryPage({ params }: PageProps<"/entries/[id]">) 
           <h2 className="text-lg font-semibold">
             Photos <span className="text-stone-600">({photos.length})</span>
           </h2>
+          {failed > 0 && (
+            <p className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">
+              {failed === 1 ? "1 photo" : `${failed} photos`} didn&apos;t upload. The date is saved,
+              so just add what&apos;s missing here.
+            </p>
+          )}
           <PhotoUploader entryId={entry.id} />
           {photos.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

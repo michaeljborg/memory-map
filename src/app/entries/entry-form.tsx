@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import type { FormState } from "./actions";
 
 type Values = {
@@ -13,16 +13,33 @@ type Values = {
 export function EntryForm({
   action,
   values = {},
+  suggestedDay = null,
+  disabled = false,
   submitLabel,
+  pendingLabel = "Saving…",
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   values?: Values;
+  /** Fills in the day, e.g. from photos, until someone sets it themselves. */
+  suggestedDay?: string | null;
+  disabled?: boolean;
   submitLabel: string;
+  pendingLabel?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  const [chosenDay, setChosenDay] = useState(values.dateOn ?? null);
+  const isSuggested = chosenDay === null && suggestedDay !== null;
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form
+      // Not action={formAction}: React would clear what was typed if saving fails.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
+      className="flex flex-col gap-4"
+    >
       <div>
         <label htmlFor="title" className="label">
           Title
@@ -57,9 +74,13 @@ export function EntryForm({
             id="dateOn"
             name="dateOn"
             type="date"
-            defaultValue={values.dateOn ?? ""}
+            value={chosenDay ?? suggestedDay ?? ""}
+            onChange={(event) => setChosenDay(event.target.value)}
             className="input"
           />
+          {isSuggested && (
+            <p className="mt-1 text-sm text-green-800">Filled in from your photos.</p>
+          )}
         </div>
       </div>
       <div>
@@ -76,8 +97,8 @@ export function EntryForm({
         />
       </div>
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={pending} className="btn-primary">
-          {pending ? "Saving…" : submitLabel}
+        <button type="submit" disabled={pending || disabled} className="btn-primary">
+          {pending ? pendingLabel : submitLabel}
         </button>
         {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
         {state?.saved && !pending && <p className="text-sm text-green-800">Saved.</p>}

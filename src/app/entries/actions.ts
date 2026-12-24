@@ -9,7 +9,7 @@ import { entries, photos } from "@/db/schema";
 import { entryPhotoPrefix, isUuid } from "@/lib/entries";
 import { requireSignIn } from "@/lib/session";
 
-export type FormState = { error?: string; saved?: boolean } | undefined;
+export type FormState = { error?: string; saved?: boolean; id?: string } | undefined;
 
 function text(formData: FormData, key: string): string | null {
   const value = String(formData.get(key) ?? "").trim();
@@ -20,6 +20,7 @@ function dateOrNull(value: string | null): string | null {
   return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 }
 
+/** Returns the new entry's id, so the form can upload its photos before moving on. */
 export async function createEntry(_state: FormState, formData: FormData): Promise<FormState> {
   await requireSignIn();
   const title = text(formData, "title");
@@ -36,7 +37,7 @@ export async function createEntry(_state: FormState, formData: FormData): Promis
     .returning({ id: entries.id });
 
   revalidatePath("/");
-  redirect(`/entries/${entry.id}`);
+  return { id: entry.id };
 }
 
 export async function updateEntry(
