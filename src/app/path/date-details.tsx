@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { type CSSProperties, useEffect, useEffectEvent, useRef } from "react";
+import { type CSSProperties, useEffect, useEffectEvent, useRef, useState } from "react";
 import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { formatDay } from "../format";
 import type { PathDate, PathPhoto } from "./date-path";
+import { PhotoViewer } from "./photo-viewer";
 
 type Spot = { left: number; top: number; rotate: number };
 
@@ -128,7 +129,7 @@ export function DateDetails({
         <div className="mt-4 flex items-center justify-between gap-3">
           <p className="text-sm text-stone-600">
             {date.photos.length > MAX_POLAROIDS &&
-              `Showing ${MAX_POLAROIDS} of ${date.photos.length} photos`}
+              `Tap a photo to see all ${date.photos.length}`}
           </p>
           {date.href && (
             <Link href={date.href} className="btn-secondary">
@@ -141,38 +142,59 @@ export function DateDetails({
   );
 }
 
-/** The date's polaroids, scattered so they slightly overlap. */
+/** The date's polaroids. Tapping one enlarges it, and from there you can go through every photo. */
 function PolaroidPile({ photos, title }: { photos: PathPhoto[]; title: string }) {
   const polaroids = photos.slice(0, MAX_POLAROIDS);
   const { width, spots } = PILES[polaroids.length];
+  const [enlarged, setEnlarged] = useState<{ index: number; rect: DOMRect } | null>(null);
 
   return (
-    <ul className="relative mx-auto mt-5 aspect-square w-full max-w-[26rem]">
-      {polaroids.map((photo, i) => (
-        <li
-          key={photo.url}
-          className="absolute animate-polaroid bg-white p-[2.5%] pb-0 shadow-lg ring-1 ring-black/5 motion-reduce:animate-none"
-          style={{
-            width: `${width}%`,
-            left: `${spots[i].left}%`,
-            top: `${spots[i].top}%`,
-            rotate: `${spots[i].rotate}deg`,
-            zIndex: polaroids.length - i,
-            // The cover lands last, on top of the others.
-            animationDelay: `${(polaroids.length - 1 - i) * 80}ms`,
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route */}
-          <img
-            src={photo.url}
-            alt={`Photo ${i + 1} from ${title}`}
-            className="aspect-square w-full bg-stone-200 object-cover"
-          />
-          <p className="flex h-6 items-center justify-center text-[0.625rem] text-stone-600 md:h-8 md:text-xs">
-            <span className="truncate">{photo.caption}</span>
-          </p>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="relative mx-auto mt-5 aspect-square w-full max-w-[26rem]">
+        {polaroids.map((photo, i) => (
+          <li
+            key={photo.url}
+            className="absolute animate-polaroid transition-[scale] duration-200 hover:z-10! hover:scale-105 motion-reduce:animate-none"
+            style={{
+              width: `${width}%`,
+              left: `${spots[i].left}%`,
+              top: `${spots[i].top}%`,
+              rotate: `${spots[i].rotate}deg`,
+              zIndex: polaroids.length - i,
+              // The cover lands last, on top of the others.
+              animationDelay: `${(polaroids.length - 1 - i) * 80}ms`,
+            }}
+          >
+            <button
+              type="button"
+              onClick={(event) =>
+                setEnlarged({ index: i, rect: event.currentTarget.getBoundingClientRect() })
+              }
+              aria-label={`Enlarge photo ${i + 1}${photo.caption ? `: ${photo.caption}` : ""}`}
+              className="block w-full cursor-zoom-in bg-white p-[6%] pb-0 shadow-lg ring-1 ring-black/5"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route */}
+              <img
+                src={photo.url}
+                alt=""
+                className="aspect-square w-full bg-stone-200 object-cover"
+              />
+              <span className="flex h-6 items-center justify-center text-[0.625rem] text-stone-600 md:h-8 md:text-xs">
+                <span className="truncate">{photo.caption}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {enlarged && (
+        <PhotoViewer
+          photos={photos}
+          title={title}
+          startIndex={enlarged.index}
+          startRect={enlarged.rect}
+          onClose={() => setEnlarged(null)}
+        />
+      )}
+    </>
   );
 }
