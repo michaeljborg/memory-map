@@ -21,12 +21,12 @@ export default async function EntryPage({ params }: PageProps<"/entries/[id]">) 
       <Header />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-8 p-4">
         <div>
-          <Link href="/" className="text-sm text-stone-500 hover:text-stone-800">
+          <Link href="/" className="text-sm text-stone-600 hover:text-stone-800">
             ← All dates
           </Link>
           <h1 className="mt-1 text-xl font-semibold">{entry.title}</h1>
           {entry.latitude != null && entry.longitude != null && (
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-stone-600">
               📍 Map position {entry.latitude.toFixed(5)}, {entry.longitude.toFixed(5)} (from photo GPS)
             </p>
           )}
@@ -49,7 +49,7 @@ export default async function EntryPage({ params }: PageProps<"/entries/[id]">) 
 
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">
-            Photos <span className="text-stone-400">({photos.length})</span>
+            Photos <span className="text-stone-600">({photos.length})</span>
           </h2>
           <PhotoUploader entryId={entry.id} />
           {photos.length > 0 && (
@@ -69,7 +69,7 @@ export default async function EntryPage({ params }: PageProps<"/entries/[id]">) 
           )}
         </section>
 
-        <section className="border-t border-stone-200 pt-4">
+        <section className="border-t border-violet-300 pt-4">
           <DeleteEntryButton entryId={entry.id} photoCount={photos.length} />
         </section>
       </main>

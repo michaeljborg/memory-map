@@ -5,8 +5,12 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@theme {
+  --color-lavender: #e9e3ff;
+}
+
 body {
-  @apply bg-stone-50 text-stone-900 font-sans;
+  @apply bg-lavender text-stone-900 font-sans;
 }
 
 @layer components {

@@ -90,7 +90,7 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
       <div id="path-end" className="flex justify-center pt-2 pb-10">
         <Link
           href="/entries/new"
-          className="rounded-2xl border-2 border-dashed border-stone-300 bg-white px-6 py-4 font-medium text-stone-600 hover:border-rose-400 hover:text-rose-700"
+          className="rounded-2xl border-2 border-dashed border-stone-400 bg-white px-6 py-4 font-medium text-stone-600 hover:border-rose-400 hover:text-rose-700"
         >
           + Add our next date
         </Link>
@@ -140,7 +140,7 @@ function MonthSection({
           className="absolute inset-0 fill-none"
           strokeLinejoin="round"
         >
-          <polyline points={points} className="stroke-stone-200" strokeWidth={22} />
+          <polyline points={points} className="stroke-violet-300" strokeWidth={22} />
           <polyline points={points} className="stroke-white" strokeWidth={3} strokeDasharray="10 12" />
         </svg>
         <ol>
@@ -204,11 +204,11 @@ function DateStop({
         {date.placeName && (
           <span className="block truncate text-sm text-stone-600">{date.placeName}</span>
         )}
-        <span className="block text-xs text-stone-500">
+        <span className="block text-xs text-stone-600">
           {formatDay(date.dateOn) ?? "No day yet"}
         </span>
         {date.photoCount > 0 && (
-          <span className="block text-xs text-stone-500">
+          <span className="block text-xs text-stone-600">
             {date.photoCount} {date.photoCount === 1 ? "photo" : "photos"}
           </span>
         )}

@@ -79,8 +79,8 @@ export function EntryForm({
         <button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Saving…" : submitLabel}
         </button>
-        {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
-        {state?.saved && !pending && <p className="text-sm text-green-700">Saved.</p>}
+        {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+        {state?.saved && !pending && <p className="text-sm text-green-800">Saved.</p>}
       </div>
     </form>
   );

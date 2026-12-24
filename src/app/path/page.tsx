@@ -31,7 +31,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
         <div className="mb-4 flex items-center justify-between">
           <h1 className="text-xl font-semibold">Our path</h1>
           {dates.length > 0 && (
-            <a href="#path-end" className="text-sm text-stone-500 hover:text-stone-800">
+            <a href="#path-end" className="text-sm text-stone-600 hover:text-stone-800">
               Jump to latest ↓
             </a>
           )}
@@ -47,7 +47,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
         )}
 
         {dates.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-stone-300 p-8 text-center text-stone-500">
+          <p className="rounded-lg border border-dashed border-stone-400 p-8 text-center text-stone-600">
             No dates yet.{" "}
             <Link href="/entries/new" className="underline">
               Add the first one
