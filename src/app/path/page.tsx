@@ -1,19 +1,26 @@
 import Link from "next/link";
-import { listEntries, photoUrl } from "@/lib/entries";
+import { listEntries, listPhotos, photoUrl } from "@/lib/entries";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../header";
-import { DatePath, type PathDate } from "./date-path";
+import { DatePath, type PathDate, type PathPhoto } from "./date-path";
 import { mockDates } from "./mock-dates";
 
 async function loadDates(): Promise<PathDate[]> {
-  const list = await listEntries();
+  const [list, allPhotos] = await Promise.all([listEntries(), listPhotos()]);
+  const photosByEntry = new Map<string, PathPhoto[]>();
+  for (const { entryId, blobPathname, caption } of allPhotos) {
+    const photos = photosByEntry.get(entryId) ?? [];
+    photos.push({ url: photoUrl(blobPathname), caption });
+    photosByEntry.set(entryId, photos);
+  }
   return list.map((entry) => ({
     id: entry.id,
     title: entry.title,
     placeName: entry.placeName,
     dateOn: entry.dateOn,
+    description: entry.description,
     photoCount: entry.photoCount,
-    coverUrl: entry.coverPathname ? photoUrl(entry.coverPathname) : null,
+    photos: photosByEntry.get(entry.id) ?? [],
     href: `/entries/${entry.id}`,
   }));
 }
@@ -61,7 +68,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
             .
           </p>
         ) : (
-          <DatePath dates={dates} />
+          <DatePath key={isMock ? "mock" : "real"} dates={dates} />
         )}
       </main>
     </>
