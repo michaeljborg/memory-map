@@ -83,6 +83,7 @@ function emojiCover(emoji: string, index: number): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
+// Newest first, like listEntries().
 export const mockDates: PathDate[] = ROWS.map(([dateOn, title, placeName, photoCount, emoji], i) => ({
   id: `mock-${i}`,
   title,
@@ -91,4 +92,4 @@ export const mockDates: PathDate[] = ROWS.map(([dateOn, title, placeName, photoC
   photoCount,
   coverUrl: emoji ? emojiCover(emoji, i) : null,
   href: null,
-}));
+})).reverse();

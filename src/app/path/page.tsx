@@ -18,7 +18,7 @@ async function loadDates(): Promise<PathDate[]> {
   }));
 }
 
-/** Our dates as a winding trail, oldest at the top. /path?mock=1 shows sample dates instead. */
+/** Our dates as a winding trail, newest at the top. /path?mock=1 shows sample dates instead. */
 export default async function PathPage({ searchParams }: PageProps<"/path">) {
   await requireSignIn();
   const isMock = (await searchParams).mock === "1";
@@ -32,7 +32,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
           <h1 className="text-xl font-semibold">Our path</h1>
           {dates.length > 0 && (
             <a href="#path-end" className="text-sm text-stone-600 hover:text-stone-800">
-              Jump to latest ↓
+              First date ↓
             </a>
           )}
         </div>

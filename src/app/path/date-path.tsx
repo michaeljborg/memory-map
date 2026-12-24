@@ -17,7 +17,7 @@ type Month = { key: string; label: string; dates: PathDate[]; firstIndex: number
 
 // Path geometry in px. The trail is a sine wave and every date sits on it, one per row.
 const WIDTH = 320;
-const ROW = 128;
+const ROW = 300;
 const SWING = 76;
 const NODE = 76;
 const ROWS_PER_WAVE = 8;
@@ -54,10 +54,10 @@ function monthLabel(key: string): string {
   });
 }
 
-/** Groups dates by month, oldest first. Dates without a day go last. */
+/** Groups dates by month, newest first. Dates without a day go first, as on the home page. */
 function groupByMonth(dates: PathDate[]): Month[] {
   const sorted = [...dates].sort((a, b) =>
-    (a.dateOn ?? "9999").localeCompare(b.dateOn ?? "9999"),
+    (b.dateOn ?? "9999").localeCompare(a.dateOn ?? "9999"),
   );
   const months: Month[] = [];
   sorted.forEach((date, index) => {
@@ -78,16 +78,7 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
 
   return (
     <div className="mx-auto max-w-md">
-      {months.map((month, i) => (
-        <MonthSection
-          key={month.key}
-          month={month}
-          theme={THEMES[i % THEMES.length]}
-          previous={months[i - 1]}
-          next={months[i + 1]}
-        />
-      ))}
-      <div id="path-end" className="flex justify-center pt-2 pb-10">
+      <div className="mb-4 flex justify-center">
         <Link
           href="/entries/new"
           className="rounded-2xl border-2 border-dashed border-stone-400 bg-white px-6 py-4 font-medium text-stone-600 hover:border-rose-400 hover:text-rose-700"
@@ -95,6 +86,18 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
           + Add our next date
         </Link>
       </div>
+      {months.map((month, i) => (
+        <MonthSection
+          key={month.key}
+          month={month}
+          theme={THEMES[i % THEMES.length]}
+          above={months[i - 1]}
+          below={months[i + 1]}
+        />
+      ))}
+      <p id="path-end" className="pt-3 pb-10 text-center text-sm font-medium text-stone-600">
+        Where it all started
+      </p>
     </div>
   );
 }
@@ -102,13 +105,13 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
 function MonthSection({
   month,
   theme,
-  previous,
-  next,
+  above,
+  below,
 }: {
   month: Month;
   theme: (typeof THEMES)[number];
-  previous?: Month;
-  next?: Month;
+  above?: Month;
+  below?: Month;
 }) {
   const height = month.dates.length * ROW;
   const points = trailPoints(month.firstIndex, month.dates.length);
@@ -127,8 +130,8 @@ function MonthSection({
           </p>
         </div>
         <nav aria-label={`Months around ${month.label}`} className="flex gap-1">
-          {previous && <MonthArrow month={previous} symbol="↑" />}
-          {next && <MonthArrow month={next} symbol="↓" />}
+          {above && <MonthArrow month={above} symbol="↑" />}
+          {below && <MonthArrow month={below} symbol="↓" />}
         </nav>
       </div>
 
