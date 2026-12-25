@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEntry, photoUrl } from "@/lib/entries";
-import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../../header";
 import { updateEntry } from "../actions";
@@ -16,10 +15,11 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
   const data = await getEntry(id);
   if (!data) notFound();
   const { entry, photos } = data;
-  // Set by the new-date form: how many of its photos didn't upload, and whether to pick polaroids.
+  // Set by the new-date form: how many of its photos didn't upload, and whether its polaroid
+  // picks weren't saved, so they need picking again.
   const query = await searchParams;
   const failed = Number(query.failed) || 0;
-  const startChoosing = query.choose === "1" && photos.length > MAX_POLAROIDS;
+  const startChoosing = query.choose === "1" && photos.length > 1;
 
   return (
     <>
@@ -62,6 +62,9 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
               {failed === 1 ? "1 photo" : `${failed} photos`} didn&apos;t upload. The date is saved,
               so just add what&apos;s missing here.
             </p>
+          )}
+          {startChoosing && (
+            <p className="notice">Your favourites weren&apos;t saved. Choose them again below.</p>
           )}
           <PhotoUploader entryId={entry.id} />
           {photos.length > 0 && (

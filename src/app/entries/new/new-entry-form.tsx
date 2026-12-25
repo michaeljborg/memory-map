@@ -1,47 +1,62 @@
 "use client";
 
-import { unstable_rethrow, useRouter } from "next/navigation";
-import { useState } from "react";
+import { unstable_rethrow, useRouter, useSearchParams } from "next/navigation";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { MAX_POLAROIDS } from "@/lib/polaroids";
-import { formatDay } from "../../format";
-import { createEntry, type FormState } from "../actions";
+import { PolaroidPile } from "../../polaroid-pile";
+import { createEntry, type FormState, setPolaroids } from "../actions";
 import { EntryForm } from "../entry-form";
-import { type PhotoInfo, readPhotoInfo, uploadPhotos } from "../photo-upload";
+import { readPhotoInfo, uploadPhotos } from "../photo-upload";
+import { PhotoInput } from "./photo-input";
+import { PolaroidStep } from "./polaroid-step";
+import { addToSelection, firstDay, pickedPolaroids, type Selection } from "./selection";
 
-type PickedPhoto = { id: string; file: File; previewUrl: string; info: PhotoInfo };
+const STEPS = ["photos", "favourites", "details"] as const;
+type Step = (typeof STEPS)[number];
 
-/** The earliest day any of the photos was taken, as "YYYY-MM-DD". */
-function firstDay(photos: PickedPhoto[]): string | null {
-  const times = photos.flatMap(({ info }) => info.takenAt ?? []).sort();
-  return times[0]?.slice(0, 10) ?? null;
+/** Saves which photos are the polaroids, by their saved ids. False if that failed. */
+async function savePolaroids(entryId: string, photoIds: string[]): Promise<boolean> {
+  if (photoIds.length < 2) return true; // nothing to put in order
+  try {
+    return !(await setPolaroids(entryId, photoIds)).error;
+  } catch (error) {
+    unstable_rethrow(error);
+    return false;
+  }
 }
 
+/** Adds a date in three steps: its photos, its polaroids, then the details. */
 export function NewEntryForm() {
   const router = useRouter();
-  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [selection, setSelection] = useState<Selection>({ photos: [], polaroids: [] });
   const [reading, setReading] = useState(false);
   const [uploaded, setUploaded] = useState<number | null>(null);
-  const saving = uploaded !== null;
-  const day = firstDay(photos);
+  const { photos } = selection;
 
-  async function pick(files: File[]) {
+  // The step is in the URL, so the browser's back button goes back a step, not off the page.
+  const wanted = useSearchParams().get("step");
+  const step: Step =
+    wanted === "details" ? "details" : wanted === "favourites" && photos.length > 0 ? "favourites" : "photos";
+
+  function goTo(next: Step) {
+    window.history.pushState(null, "", `?step=${next}`);
+  }
+
+  async function add(files: File[]) {
     if (files.length === 0) return;
     setReading(true);
-    const picked = await Promise.all(
+    const added = await Promise.all(
       files.map(async (file) => ({
         id: crypto.randomUUID(),
         file,
         previewUrl: URL.createObjectURL(file),
         info: await readPhotoInfo(file),
+        caption: "",
       })),
     );
-    setPhotos((current) => [...current, ...picked]);
+    setSelection((current) => addToSelection(current, added));
     setReading(false);
-  }
-
-  function remove(photo: PickedPhoto) {
-    URL.revokeObjectURL(photo.previewUrl);
-    setPhotos((current) => current.filter(({ id }) => id !== photo.id));
+    if (step === "photos") goTo("favourites");
   }
 
   async function save(state: FormState, formData: FormData): Promise<FormState> {
@@ -56,101 +71,193 @@ export function NewEntryForm() {
     }
 
     setUploaded(0);
-    const { failed } = await uploadPhotos(
+    // Polaroids go first, so they're saved even if the page is closed partway.
+    const polaroids = pickedPolaroids(selection);
+    const { ids, failed } = await uploadPhotos(
       entryId,
-      photos.map(({ file }) => file),
+      [...polaroids, ...photos.filter((photo) => !polaroids.includes(photo))],
       (_index, { state }) => {
         if (state === "done") setUploaded((count) => (count ?? 0) + 1);
       },
     );
-    // The date exists now, so any failed photos are retried from its own page.
-    // With more photos than polaroids, it opens ready to pick them.
-    const query = new URLSearchParams();
-    if (failed > 0) query.set("failed", String(failed));
-    if (photos.length - failed > MAX_POLAROIDS) query.set("choose", "1");
-    router.push(`/entries/${entryId}${query.size > 0 ? `?${query}#photos` : ""}`);
+    // Photos are saved in the order their uploads finish, so the polaroids are set afterwards.
+    // If any weren't picked or didn't upload, the next photos fill in.
+    const saved = ids.filter((id) => id !== null);
+    const polaroidsSaved = await savePolaroids(entryId, saved.slice(0, MAX_POLAROIDS));
+
+    if (failed === 0 && polaroidsSaved) {
+      router.replace(`/path?open=${entryId}`);
+    } else {
+      // The date exists now, so what failed is put right on its own page.
+      const query = new URLSearchParams();
+      if (failed > 0) query.set("failed", String(failed));
+      if (!polaroidsSaved) query.set("choose", "1");
+      router.replace(`/entries/${entryId}?${query}#photos`);
+    }
     return undefined;
   }
 
+  const saving = uploaded !== null;
+
+  // Every step stays mounted, so going back and forth keeps what was typed.
   return (
-    <div className="space-y-4">
-      <section className="card p-4">
-        <label
-          aria-busy={reading} className="btn-secondary"
-        >
-          {reading ? "Reading photos…" : photos.length > 0 ? "Add more photos" : "Add photos"}
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            disabled={saving || reading}
-            className="sr-only"
-            onChange={(event) => {
-              const files = Array.from(event.target.files ?? []);
-              event.target.value = ""; // so the same photo can be picked again after removing it
-              pick(files);
-            }}
+    <>
+      <StepBars step={step} hidden={saving} />
+
+      <StepSection
+        isShown={step === "photos" && !saving}
+        title="Add your photos"
+        intro="Pick as many as you like. If they know when they were taken, we'll fill in the day."
+      >
+        <PhotoInput onPick={add} disabled={reading} className="min-h-64 gap-4 p-6">
+          <span aria-hidden className="flex">
+            <span className="h-20 w-16 -rotate-8 bg-white p-1.5 pb-4 shadow-md">
+              <span className="block h-full bg-[#b5e6ff]" />
+            </span>
+            <span className="z-1 -mx-3 h-20 w-16 -translate-y-2 bg-white p-1.5 pb-4 shadow-md">
+              <span className="block h-full bg-[#ffcadb]" />
+            </span>
+            <span className="h-20 w-16 rotate-8 bg-white p-1.5 pb-4 shadow-md">
+              <span className="block h-full bg-[#ffeeb8]" />
+            </span>
+          </span>
+          <span className="btn-primary" aria-busy={reading}>
+            {reading ? "Reading photos…" : photos.length > 0 ? "Add more photos" : "Choose photos"}
+          </span>
+          <span className="text-sm max-md:hidden">or drop them here</span>
+        </PhotoInput>
+        <div className="mt-5 flex justify-center">
+          {photos.length > 0 ? (
+            <button type="button" onClick={() => goTo("favourites")} className="btn-outline">
+              Continue with {photos.length} {photos.length === 1 ? "photo" : "photos"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => goTo("details")}
+              disabled={reading}
+              className="cursor-pointer p-3 font-semibold text-muted underline hover:text-ink"
+            >
+              Skip, no photos yet
+            </button>
+          )}
+        </div>
+      </StepSection>
+
+      <StepSection
+        isShown={step === "favourites" && !saving}
+        title="Choose your favourites"
+      >
+        <PolaroidStep selection={selection} onChange={setSelection} onAdd={add} busy={reading} />
+        <div className="sticky bottom-3 z-20 mt-5 flex justify-between gap-3 rounded-[22px] bg-card p-3 pb-4 shadow-lg shadow-ink/20">
+          <button type="button" onClick={() => window.history.back()} className="btn-outline">
+            Back
+          </button>
+          <button
+            type="button"
+            onClick={() => goTo("details")}
+            disabled={reading}
+            className="btn-primary px-8"
+          >
+            Next
+          </button>
+        </div>
+      </StepSection>
+
+      <StepSection isShown={step === "details" && !saving} title="What did you do?">
+        <EntryForm
+          action={save}
+          suggestedDay={firstDay(photos)}
+          placeHint={
+            photos.some(({ info }) => info.latitude !== null)
+              ? "Map position found in your photos."
+              : undefined
+          }
+          submitLabel="Create date"
+          onBack={() => window.history.back()}
+        />
+      </StepSection>
+
+      {saving && (
+        <div className="pt-6 text-center">
+          <PolaroidPile
+            photos={pickedPolaroids(selection).map(({ previewUrl, caption }) => ({
+              url: previewUrl,
+              caption,
+            }))}
+            className="pointer-events-none max-w-72"
           />
-        </label>
-        <p className="mt-3.5 text-sm text-muted">
-          {photos.length === 0
-            ? "Optional. If your photos know when they were taken, we'll fill in the day for you."
-            : [
-                `${photos.length} ${photos.length === 1 ? "photo" : "photos"}`,
-                day ? `taken ${formatDay(day)}` : "no day found",
-                photos.some(({ info }) => info.latitude !== null) ? "location found" : "no location found",
-              ].join(" · ")}
-        </p>
+          <h1 className="title mt-6">Saving your date…</h1>
+          {photos.length > 0 && (
+            <>
+              <progress
+                value={uploaded}
+                max={photos.length}
+                aria-label="Photos uploaded"
+                className="progress mt-4 w-full max-w-72"
+              />
+              <p className="mt-2 text-sm text-muted">
+                {uploaded} of {photos.length} photos. Keep this page open.
+              </p>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
 
-        {photos.length > MAX_POLAROIDS && (
-          <p className="mt-1 text-sm text-muted">
-            After saving, you&apos;ll pick which {MAX_POLAROIDS} show as polaroids.
-          </p>
-        )}
-
-        {photos.length > 0 && (
-          <ul className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6">
-            {photos.map((photo) => (
-              <li key={photo.id} className="relative aspect-square overflow-hidden rounded-2xl bg-ink/10">
-                {/* The name shows through for formats the browser can't display, such as HEIC in Chrome. */}
-                <span className="absolute inset-0 p-1 text-xs break-all text-muted">
-                  {photo.file.name}
-                </span>
-                {/* eslint-disable-next-line @next/next/no-img-element -- a local preview, not a hosted image */}
-                <img
-                  src={photo.previewUrl}
-                  alt=""
-                  decoding="async"
-                  onError={(event) => {
-                    event.currentTarget.hidden = true;
-                  }}
-                  className="relative h-full w-full object-cover"
-                />
-                {!saving && (
-                  <button
-                    type="button"
-                    onClick={() => remove(photo)}
-                    aria-label={`Remove ${photo.file.name}`}
-                    className="absolute top-1 right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-ink/80 text-sm text-white hover:bg-ink"
-                  >
-                    ✕
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <EntryForm
-        action={save}
-        suggestedDay={day}
-        disabled={reading}
-        submitLabel="Create date"
-        pendingLabel={
-          saving && photos.length > 0 ? `Uploading photos… ${uploaded} of ${photos.length}` : undefined
-        }
-      />
+function StepBars({ step, hidden }: { step: Step; hidden: boolean }) {
+  const current = STEPS.indexOf(step);
+  return (
+    <div
+      hidden={hidden}
+      role="img"
+      aria-label={`Step ${current + 1} of ${STEPS.length}`}
+      className="mb-5 flex gap-2"
+    >
+      {STEPS.map((name, i) => (
+        <span
+          key={name}
+          className={`h-2.5 flex-1 rounded-full transition-colors duration-300 ${
+            i <= current ? "bg-coral" : "bg-ink/10"
+          }`}
+        />
+      ))}
     </div>
+  );
+}
+
+function StepSection({
+  isShown,
+  title,
+  intro,
+  children,
+}: {
+  isShown: boolean;
+  title: string;
+  intro?: string;
+  children: ReactNode;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const wasShown = useRef(isShown);
+
+  // Start each new step at its top, for the eye and for screen readers.
+  useEffect(() => {
+    if (isShown && !wasShown.current) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      heading.current?.focus({ preventScroll: true });
+    }
+    wasShown.current = isShown;
+  }, [isShown]);
+
+  return (
+    <section hidden={!isShown} className="animate-panel motion-reduce:animate-none">
+      <h1 ref={heading} tabIndex={-1} className="title outline-none">
+        {title}
+      </h1>
+      {intro && <p className="mt-1 text-muted">{intro}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
   );
 }

@@ -21,7 +21,11 @@ export function PhotoUploader({ entryId }: { entryId: string }) {
     setNotes([]);
     setStatuses(files.map((f) => ({ name: f.name, state: "waiting", progress: 0 })));
 
-    const { filledDate, filledLocation } = await uploadPhotos(entryId, files, update);
+    const { filledDate, filledLocation } = await uploadPhotos(
+      entryId,
+      files.map((file) => ({ file })),
+      update,
+    );
 
     const newNotes: string[] = [];
     if (filledDate) newNotes.push("The day was filled in from the photos.");

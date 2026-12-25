@@ -135,6 +135,19 @@
   .btn-small {
     @apply h-10 px-3.5 text-sm;
   }
+  .progress {
+    @apply h-2.5 appearance-none overflow-hidden rounded-full border-0 bg-ink/10;
+
+    &::-webkit-progress-bar {
+      @apply bg-transparent;
+    }
+    &::-webkit-progress-value {
+      @apply rounded-full bg-coral transition-[width] duration-300;
+    }
+    &::-moz-progress-bar {
+      @apply rounded-full bg-coral;
+    }
+  }
   .btn-danger {
     @apply inline-flex cursor-pointer items-center justify-center rounded-lg px-1 py-1.5 text-sm font-semibold text-coral-dark hover:underline disabled:opacity-40;
   }
