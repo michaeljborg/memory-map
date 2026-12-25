@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatDay } from "../format";
 import { DateDetails } from "./date-details";
+import { monthStyle } from "./month-looks";
 
 export type PathPhoto = { url: string; caption: string | null };
 
@@ -49,30 +50,6 @@ function trailPoints(firstIndex: number, rows: number): string {
     return `${trailX(firstIndex + row).toFixed(3)},${(row * ROW).toFixed(1)}`;
   }).join(" ");
 }
-
-// One colour per month in turn. Full class names, so Tailwind can find them.
-const THEMES = [
-  {
-    banner: "bg-coral text-white shadow-coral-dark",
-    node: "bg-coral text-white shadow-coral-dark",
-  },
-  {
-    banner: "bg-gold text-ink shadow-gold-dark",
-    node: "bg-gold text-ink shadow-gold-dark",
-  },
-  {
-    banner: "bg-mint text-ink shadow-mint-dark",
-    node: "bg-mint text-ink shadow-mint-dark",
-  },
-  {
-    banner: "bg-grape text-white shadow-grape-dark",
-    node: "bg-grape text-white shadow-grape-dark",
-  },
-  {
-    banner: "bg-candy text-ink shadow-candy-dark",
-    node: "bg-candy text-ink shadow-candy-dark",
-  },
-];
 
 function monthLabel(key: string): string {
   const [y, m] = key.split("-").map(Number);
@@ -181,13 +158,10 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
             + Add our next date
           </Link>
         </div>
-        {months.map((month, i) => (
+        {months.map((month) => (
           <MonthSection
             key={month.key}
             month={month}
-            theme={THEMES[i % THEMES.length]}
-            above={months[i - 1]}
-            below={months[i + 1]}
             isOpen={Boolean(selected)}
             selected={month.dates.find((date) => date.id === selectedId)}
             onSelect={toggle}
@@ -205,9 +179,6 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
 
 function MonthSection({
   month,
-  theme,
-  above,
-  below,
   isOpen,
   selected,
   onSelect,
@@ -215,9 +186,6 @@ function MonthSection({
   onOffscreen,
 }: {
   month: Month;
-  theme: (typeof THEMES)[number];
-  above?: Month;
-  below?: Month;
   /** Whether any date is open, which slims the path down on phones. */
   isOpen: boolean;
   /** The open date, if it's in this month. */
@@ -232,11 +200,15 @@ function MonthSection({
   const trailEnd = trailX(month.firstIndex + month.dates.length);
 
   return (
-    <section id={month.key} aria-labelledby={`${month.key}-title`}>
-      <div
-        className={`sticky top-2 z-10 flex h-18 items-center justify-between rounded-[22px] px-5 shadow-[0_6px_0_0_var(--tw-shadow-color)] ${theme.banner}`}
-      >
-        <div>
+    <section id={month.key} aria-labelledby={`${month.key}-title`} style={monthStyle(month.key)}>
+      <div className="@container sticky top-2 z-10 flex h-18 items-center rounded-[22px] bg-(--month) px-5 text-(--month-text) shadow-[0_6px_0_0_var(--month-edge)]">
+        <div
+          aria-hidden
+          // The picture keeps its size and is cut off on the left. On banners narrower than
+          // most phones' (318px inside the padding) it also moves right, clear of the title.
+          className="absolute inset-0 rounded-[inherit] bg-(image:--month-art) bg-size-[auto_100%] bg-position-[right_min(0px,(100cqw-318px)*0.8)_top_0px] bg-no-repeat"
+        />
+        <div className="relative">
           <h2 id={`${month.key}-title`} className="font-display text-xl leading-tight font-semibold">
             {month.label}
           </h2>
@@ -244,10 +216,6 @@ function MonthSection({
             {month.dates.length} {month.dates.length === 1 ? "date" : "dates"}
           </p>
         </div>
-        <nav aria-label={`Months around ${month.label}`} className="flex gap-1">
-          {above && <MonthArrow month={above} symbol="↑" />}
-          {below && <MonthArrow month={below} symbol="↓" />}
-        </nav>
       </div>
 
       {/* On phones the details share this grid cell with the path, so the month grows to fit them. */}
@@ -283,7 +251,6 @@ function MonthSection({
                 date={date}
                 x={trailX(month.firstIndex + i + 0.5)}
                 y={(i + 0.5) * ROW}
-                nodeClass={theme.node}
                 isOpen={isOpen}
                 isMonthOpen={Boolean(selected)}
                 isSelected={date.id === selected?.id}
@@ -327,23 +294,10 @@ function TrailExtension({ top, x }: { top: number; x: number }) {
   );
 }
 
-function MonthArrow({ month, symbol }: { month: Month; symbol: string }) {
-  return (
-    <a
-      href={`#${month.key}`}
-      aria-label={`Go to ${month.label}`}
-      className="flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold transition-colors hover:bg-black/10"
-    >
-      {symbol}
-    </a>
-  );
-}
-
 function DateStop({
   date,
   x,
   y,
-  nodeClass,
   isOpen,
   isMonthOpen,
   isSelected,
@@ -353,7 +307,6 @@ function DateStop({
   /** -1 (far left) to 1 (far right). */
   x: number;
   y: number;
-  nodeClass: string;
   isOpen: boolean;
   isMonthOpen: boolean;
   isSelected: boolean;
@@ -375,7 +328,7 @@ function DateStop({
         style={{ top: y, left: `calc(var(--axis) + var(--swing) * ${x.toFixed(3)})` }}
       >
         <span
-          className={`flex size-(--node) items-center justify-center overflow-hidden rounded-full border-4 border-white font-display text-3xl font-semibold shadow-[0_6px_0_0_var(--tw-shadow-color)] transition duration-300 ease-spring group-hover:-translate-y-0.5 group-active:translate-y-1 group-active:shadow-[0_2px_0_0_var(--tw-shadow-color)] group-active:duration-75 motion-reduce:transition-none ${nodeClass} ${
+          className={`flex size-(--node) items-center justify-center overflow-hidden rounded-full border-4 border-white bg-(--month) font-display text-3xl font-semibold text-(--month-text) shadow-[0_6px_0_0_var(--month-edge)] transition duration-300 ease-spring group-hover:-translate-y-0.5 group-active:translate-y-1 group-active:shadow-[0_2px_0_0_var(--month-edge)] group-active:duration-75 motion-reduce:transition-none ${
             isSelected ? "scale-110 ring-4 ring-ink" : ""
           }`}
         >
