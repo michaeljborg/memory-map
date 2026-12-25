@@ -18,8 +18,8 @@ export type PathDate = {
   photoCount: number;
   /** All of the date's photos. The first is its cover, and the first few are its polaroids. */
   photos: PathPhoto[];
-  /** The date's own page. Null for sample dates, which have none. */
-  href: string | null;
+  /** The date's own page. */
+  href: string;
 };
 
 type Month = { key: string; label: string; dates: PathDate[]; firstIndex: number };

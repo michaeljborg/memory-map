@@ -90,11 +90,9 @@ export function DateDetails({
             {date.photos.length > MAX_POLAROIDS &&
               `Tap a photo to see all ${date.photos.length}`}
           </p>
-          {date.href && (
-            <Link href={date.href} className="btn-secondary btn-small">
-              Open this date
-            </Link>
-          )}
+          <Link href={date.href} className="btn-secondary btn-small">
+            Open this date
+          </Link>
         </div>
       </div>
     </aside>
