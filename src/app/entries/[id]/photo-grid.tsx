@@ -33,13 +33,13 @@ export function PhotoGrid({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-muted">
           {photos.length > MAX_POLAROIDS
             ? `${MAX_POLAROIDS} of these show as polaroids on your path.`
             : "These show as polaroids on your path."}
         </p>
         {photos.length > 1 && (
-          <button type="button" onClick={() => setChoosing(true)} className="btn-secondary text-sm">
+          <button type="button" onClick={() => setChoosing(true)} className="btn-secondary btn-small">
             Choose polaroids
           </button>
         )}
@@ -93,11 +93,11 @@ function PolaroidPicker({
 
   return (
     <>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         Tap photos to pick them, in the order you want. Number 1 is the cover.
         {isFull && photos.length > wanted && " To swap one, tap it to unpick it first."}
       </p>
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
         {photos.map((photo, i) => {
           const place = picked.indexOf(photo.id) + 1;
           return (
@@ -110,12 +110,12 @@ function PolaroidPicker({
                 aria-label={`${photo.caption || photo.originalFilename || `Photo ${i + 1}`}${
                   place > 0 ? `, picked as number ${place}` : ""
                 }`}
-                className={`relative block aspect-square w-full cursor-pointer overflow-hidden rounded-lg bg-stone-200 disabled:cursor-default ${
-                  place > 0 ? "ring-4 ring-rose-600" : isFull ? "opacity-50" : ""
+                className={`relative block aspect-square w-full cursor-pointer overflow-hidden rounded-2xl bg-ink/10 disabled:cursor-default ${
+                  place > 0 ? "ring-4 ring-coral" : isFull ? "opacity-50" : ""
                 }`}
               >
                 {/* The name shows through for formats the browser can't display, such as HEIC in Chrome. */}
-                <span className="absolute inset-0 p-1 text-left text-xs break-all text-stone-600">
+                <span className="absolute inset-0 p-1 text-left text-xs break-all text-muted">
                   {photo.originalFilename}
                 </span>
                 {/* eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route */}
@@ -129,7 +129,7 @@ function PolaroidPicker({
                   className="relative h-full w-full object-cover"
                 />
                 {place > 0 && (
-                  <span className="absolute top-1.5 left-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-rose-600 text-sm font-bold text-white">
+                  <span className="absolute top-1.5 left-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-coral font-display font-semibold text-white">
                     {place}
                   </span>
                 )}
@@ -138,22 +138,23 @@ function PolaroidPicker({
           );
         })}
       </ul>
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-black/5">
-        <p aria-live="polite" className={`text-sm ${error ? "text-red-700" : "text-stone-700"}`}>
+      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-card p-3 pb-4 shadow-lg shadow-ink/20">
+        <p aria-live="polite" className={`text-sm ${error ? "text-coral-dark" : "text-muted"}`}>
           {error ??
             `${picked.length} of ${wanted} picked${
               picked.length > 0 && !isFull ? ". The next photos fill the rest." : ""
             }`}
         </p>
         <div className="flex gap-2">
-          <button type="button" onClick={onDone} disabled={saving} className="btn-secondary text-sm">
+          <button type="button" onClick={onDone} disabled={saving} className="btn-outline btn-small">
             Cancel
           </button>
           <button
             type="button"
             onClick={save}
             disabled={saving || picked.length === 0}
-            className="btn-primary text-sm"
+            aria-busy={saving}
+            className="btn-primary btn-small"
           >
             {saving ? "Saving…" : "Save polaroids"}
           </button>

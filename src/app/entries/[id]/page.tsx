@@ -24,14 +24,14 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-8 p-4">
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 p-4">
         <div>
-          <Link href="/" className="text-sm text-stone-600 hover:text-stone-800">
+          <Link href="/" className="text-sm font-semibold text-muted hover:text-ink">
             ← All dates
           </Link>
-          <h1 className="mt-1 text-xl font-semibold">{entry.title}</h1>
+          <h1 className="title mt-1 break-words">{entry.title}</h1>
           {entry.latitude != null && entry.longitude != null && (
-            <p className="text-xs text-stone-600">
+            <p className="text-xs text-muted">
               📍 Map position {entry.latitude.toFixed(5)}, {entry.longitude.toFixed(5)} (from photo GPS)
             </p>
           )}
@@ -53,11 +53,12 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
         </section>
 
         <section id="photos" className="scroll-mt-4 space-y-3">
-          <h2 className="text-lg font-semibold">
-            Photos <span className="text-stone-600">({photos.length})</span>
+          <h2 className="title text-2xl">
+            Photos{" "}
+            <span className="font-display text-xl font-semibold text-muted">{photos.length}</span>
           </h2>
           {failed > 0 && (
-            <p className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">
+            <p className="notice">
               {failed === 1 ? "1 photo" : `${failed} photos`} didn&apos;t upload. The date is saved,
               so just add what&apos;s missing here.
             </p>
@@ -79,7 +80,7 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
           )}
         </section>
 
-        <section className="border-t border-violet-300 pt-4">
+        <section className="border-t-2 border-ink/10 pt-4">
           <DeleteEntryButton entryId={entry.id} photoCount={photos.length} />
         </section>
       </main>

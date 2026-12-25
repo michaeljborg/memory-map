@@ -45,15 +45,19 @@ export function PhotoCard({ id, src, caption, takenAt, hasLocation, originalFile
     : null;
 
   return (
-    <div className={`overflow-hidden rounded-xl border border-stone-200 bg-white ${pending ? "opacity-60" : ""}`}>
-      <a href={src} target="_blank" rel="noreferrer" className="relative block aspect-square bg-stone-100">
+    <div className={`card overflow-hidden ${pending ? "opacity-60" : ""}`}>
+      <a href={src} target="_blank" rel="noreferrer" className="relative block aspect-square bg-ink/10">
         {badge && (
-          <span className="absolute top-2 left-2 rounded-full bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white">
+          <span
+            className={`absolute top-2 left-2 rounded-full px-2.5 py-1 text-xs font-semibold ${
+              badge === "Cover" ? "bg-gold text-ink" : "bg-ink text-white"
+            }`}
+          >
             {badge}
           </span>
         )}
         {previewFailed ? (
-          <span className="flex h-full items-center justify-center p-2 text-center text-xs text-stone-500">
+          <span className="flex h-full items-center justify-center p-2 text-center text-xs text-muted">
             This browser can&apos;t preview {originalFilename ?? "this photo"} (likely HEIC). It&apos;s saved.
           </span>
         ) : (
@@ -67,7 +71,7 @@ export function PhotoCard({ id, src, caption, takenAt, hasLocation, originalFile
           />
         )}
       </a>
-      <div className="space-y-2 p-2">
+      <div className="space-y-2 p-2.5">
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -75,9 +79,9 @@ export function PhotoCard({ id, src, caption, takenAt, hasLocation, originalFile
           rows={2}
           placeholder="Add a caption…"
           aria-label="Caption"
-          className="input text-sm"
+          className="input"
         />
-        <div className="flex items-center justify-between text-xs text-stone-500">
+        <div className="flex items-center justify-between text-xs text-muted">
           <span>
             {when ?? "No date"} · {hasLocation ? "📍 GPS" : "no GPS"}
           </span>

@@ -1,12 +1,36 @@
 @import "tailwindcss";
 
+/* The look comes from our other app, Bother Me: lavender and ink, rounded titles, soft cards, and
+   glossy buttons that sink when pressed. */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: -apple-system, system-ui, sans-serif;
+  /* Titles and big numbers. */
+  --font-display: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
 }
 
 @theme {
   --color-lavender: #e9e3ff;
+  --color-card: #f5f2ff;
+  --color-ink: #2b1b5a;
+  --color-muted: #6b5fa0;
+  --color-success: #17693f;
+  --color-trail: #bdb0ea;
+
+  /* Each -dark is the edge under a raised shape. */
+  --color-coral: #ff4d5e;
+  --color-coral-dark: #b8233a;
+  --color-plum: #7a6cb8;
+  --color-plum-dark: #4e4285;
+  --color-gold: #ffc83d;
+  --color-gold-dark: #b8860b;
+  --color-mint: #3ddc97;
+  --color-mint-dark: #1e8a54;
+  --color-grape: #7350f2;
+  --color-grape-dark: #4b32b8;
+  --color-candy: #ff8ad8;
+  --color-candy-dark: #c2509b;
+
+  --ease-spring: cubic-bezier(0.34, 1.8, 0.5, 1);
 
   --animate-panel: panel-in 400ms ease-out;
   --animate-polaroid: polaroid-in 450ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
@@ -24,24 +48,104 @@
   }
 }
 
-body {
-  @apply bg-lavender text-stone-900 font-sans;
+@layer base {
+  /* No double-tap zoom, so quick taps on the arrows don't zoom the page. */
+  html,
+  body,
+  button {
+    touch-action: manipulation;
+  }
+  body {
+    @apply bg-lavender text-ink font-sans;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
 }
 
 @layer components {
-  .input {
-    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200;
+  .title {
+    @apply font-display text-3xl leading-tight font-semibold;
   }
-  .btn-primary {
-    @apply inline-flex items-center justify-center rounded-lg bg-rose-600 px-4 py-2 font-medium text-white hover:bg-rose-700 disabled:opacity-60;
+  .section-title {
+    @apply text-sm font-semibold tracking-wider text-muted uppercase;
   }
-  .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white px-4 py-2 font-medium text-stone-800 hover:bg-stone-100 disabled:opacity-60;
+  .card {
+    @apply rounded-[22px] bg-card shadow-[0_1px_0_rgb(43_27_90/0.08)];
   }
-  .btn-danger {
-    @apply inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60;
+  /* A place where something can go: no photo yet, no dates yet. */
+  .empty {
+    @apply rounded-[22px] border-2 border-dashed border-ink/25 text-center text-muted;
+  }
+  .notice {
+    @apply rounded-xl bg-gold px-3.5 py-2.5 text-sm font-semibold text-ink;
   }
   .label {
-    @apply mb-1 block text-sm font-medium text-stone-700;
+    @apply mb-1 block text-sm font-semibold text-muted;
+  }
+  .input {
+    @apply min-h-12 w-full rounded-[14px] border-2 border-ink/25 bg-lavender px-3.5 py-2.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-coral focus:ring-4 focus:ring-coral/20;
+  }
+
+  /* Also used on labels that hold a file input, hence the :has() rules. */
+  .btn-primary,
+  .btn-secondary,
+  .btn-outline {
+    @apply inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-2 px-4 leading-none font-semibold whitespace-nowrap select-none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 120ms var(--ease-spring),
+      box-shadow 120ms,
+      opacity 200ms;
+
+    &:is(:disabled, :has(:disabled)) {
+      @apply cursor-default opacity-40;
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid var(--color-ink);
+      outline-offset: 3px;
+    }
+    &[aria-busy="true"] {
+      @apply opacity-100;
+
+      &::before {
+        content: "";
+        @apply h-[1em] w-[1em] animate-spin rounded-full border-[2.5px] border-current border-r-transparent;
+      }
+    }
+  }
+  .btn-primary {
+    --edge: var(--color-coral-dark);
+    @apply border-coral bg-coral text-white;
+  }
+  .btn-secondary {
+    --edge: var(--color-plum-dark);
+    @apply border-plum bg-plum text-white;
+  }
+  .btn-primary,
+  .btn-secondary {
+    box-shadow: 0 4px 0 var(--edge);
+
+    &:active:not(:disabled, :has(:disabled)) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--edge);
+    }
+  }
+  .btn-outline {
+    @apply border-ink text-ink;
+
+    &:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+  }
+  .btn-small {
+    @apply h-10 px-3.5 text-sm;
+  }
+  .btn-danger {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-lg px-1 py-1.5 text-sm font-semibold text-coral-dark hover:underline disabled:opacity-40;
+  }
+  .btn-round {
+    @apply grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border-2 border-ink text-ink transition-colors hover:bg-ink hover:text-lavender;
   }
 }

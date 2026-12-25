@@ -7,10 +7,11 @@ export function LoginForm() {
   const [state, action, pending] = useActionState(login, undefined);
 
   return (
-    <form action={action} className="flex flex-col gap-3">
-      <label htmlFor="password" className="text-sm font-medium">
-        Password
-      </label>
+    <form action={action} className="card flex flex-col gap-4 p-4">
+      <div>
+        <label htmlFor="password" className="label">
+          Password
+        </label>
       <input
         id="password"
         name="password"
@@ -20,8 +21,9 @@ export function LoginForm() {
         autoFocus
         className="input"
       />
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
-      <button type="submit" disabled={pending} className="btn-primary">
+      </div>
+      {state?.error && <p className="text-sm text-coral-dark">{state.error}</p>}
+      <button type="submit" disabled={pending} aria-busy={pending} className="btn-primary">
         {pending ? "Checking…" : "Sign in"}
       </button>
     </form>

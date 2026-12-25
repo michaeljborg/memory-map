@@ -35,8 +35,8 @@ export function PhotoUploader({ entryId }: { entryId: string }) {
   const failed = statuses.filter((s) => s.state === "failed").length;
 
   return (
-    <div className="rounded-xl border border-dashed border-stone-300 bg-white p-4">
-      <label className="btn-primary cursor-pointer">
+    <div className="card p-4">
+      <label aria-busy={busy} className="btn-primary">
         {busy ? "Uploading…" : "Add photos"}
         <input
           ref={inputRef}
@@ -48,13 +48,13 @@ export function PhotoUploader({ entryId }: { entryId: string }) {
           onChange={(e) => handleFiles(Array.from(e.target.files ?? []))}
         />
       </label>
-      <p className="mt-2 text-xs text-stone-500">
+      <p className="mt-3.5 text-sm text-muted">
         Full-size photos up to 50 MB each. You can pick many at once.
       </p>
 
       {statuses.length > 0 && (
         <div className="mt-3 text-sm">
-          <p className="text-stone-600">
+          <p className="text-muted">
             {done} of {statuses.length} uploaded{failed > 0 && `, ${failed} failed`}
           </p>
           <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto">
@@ -63,7 +63,7 @@ export function PhotoUploader({ entryId }: { entryId: string }) {
                 <span className="truncate">{s.name}</span>
                 <span
                   className={
-                    s.state === "failed" ? "text-red-600" : s.state === "done" ? "text-green-700" : "text-stone-500"
+                    s.state === "failed" ? "text-coral-dark" : s.state === "done" ? "text-success" : "text-muted"
                   }
                   title={s.error}
                 >
@@ -75,7 +75,7 @@ export function PhotoUploader({ entryId }: { entryId: string }) {
         </div>
       )}
       {notes.map((note) => (
-        <p key={note} className="mt-2 text-sm text-green-700">
+        <p key={note} className="mt-2 text-sm text-success">
           {note}
         </p>
       ))}

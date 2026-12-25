@@ -73,12 +73,10 @@ export function NewEntryForm() {
   }
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-xl border border-dashed border-stone-400 bg-white p-4">
+    <div className="space-y-4">
+      <section className="card p-4">
         <label
-          className={`btn-secondary focus-within:ring-2 focus-within:ring-rose-400 ${
-            saving || reading ? "opacity-60" : "cursor-pointer"
-          }`}
+          aria-busy={reading} className="btn-secondary"
         >
           {reading ? "Reading photos…" : photos.length > 0 ? "Add more photos" : "Add photos"}
           <input
@@ -94,7 +92,7 @@ export function NewEntryForm() {
             }}
           />
         </label>
-        <p className="mt-2 text-sm text-stone-600">
+        <p className="mt-3.5 text-sm text-muted">
           {photos.length === 0
             ? "Optional. If your photos know when they were taken, we'll fill in the day for you."
             : [
@@ -105,7 +103,7 @@ export function NewEntryForm() {
         </p>
 
         {photos.length > MAX_POLAROIDS && (
-          <p className="mt-1 text-sm text-stone-600">
+          <p className="mt-1 text-sm text-muted">
             After saving, you&apos;ll pick which {MAX_POLAROIDS} show as polaroids.
           </p>
         )}
@@ -113,9 +111,9 @@ export function NewEntryForm() {
         {photos.length > 0 && (
           <ul className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6">
             {photos.map((photo) => (
-              <li key={photo.id} className="relative aspect-square overflow-hidden rounded-lg bg-stone-200">
+              <li key={photo.id} className="relative aspect-square overflow-hidden rounded-2xl bg-ink/10">
                 {/* The name shows through for formats the browser can't display, such as HEIC in Chrome. */}
-                <span className="absolute inset-0 p-1 text-xs break-all text-stone-600">
+                <span className="absolute inset-0 p-1 text-xs break-all text-muted">
                   {photo.file.name}
                 </span>
                 {/* eslint-disable-next-line @next/next/no-img-element -- a local preview, not a hosted image */}
@@ -133,7 +131,7 @@ export function NewEntryForm() {
                     type="button"
                     onClick={() => remove(photo)}
                     aria-label={`Remove ${photo.file.name}`}
-                    className="absolute top-1 right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-black/60 text-sm text-white hover:bg-black/80"
+                    className="absolute top-1 right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-ink/80 text-sm text-white hover:bg-ink"
                   >
                     ✕
                   </button>

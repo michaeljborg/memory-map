@@ -12,42 +12,46 @@ export default async function HomePage() {
     <>
       <Header />
       <main className="mx-auto w-full max-w-3xl flex-1 p-4">
-        <div className="mb-4 flex items-center justify-between">
-          <h1 className="text-xl font-semibold">Our dates</h1>
+        <div className="mb-5 flex items-center justify-between">
+          <h1 className="title">Our dates</h1>
           <Link href="/entries/new" className="btn-primary">
             + New date
           </Link>
         </div>
 
         {list.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-stone-400 p-8 text-center text-stone-600">
+          <p className="empty p-8">
             No dates yet. Add the first one, then upload its photos.
           </p>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {list.map((entry) => (
               <li key={entry.id}>
                 <Link
                   href={`/entries/${entry.id}`}
-                  className="flex gap-3 rounded-xl border border-stone-200 bg-white p-3 hover:border-rose-300"
+                  className="card flex items-center gap-3.5 p-3 transition-transform duration-200 ease-spring hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:transition-none"
                 >
-                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-stone-100">
-                    {entry.coverPathname && (
+                  <div className="h-20 w-20 shrink-0">
+                    {entry.coverPathname ? (
                       // eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route
                       <img
                         src={photoUrl(entry.coverPathname)}
                         alt=""
                         loading="lazy"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full rounded-2xl bg-ink/10 object-cover"
                       />
+                    ) : (
+                      <span className="empty flex h-full items-center justify-center rounded-2xl text-xs">
+                        None yet
+                      </span>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{entry.title}</p>
+                    <p className="truncate text-lg font-semibold">{entry.title}</p>
                     {entry.placeName && (
-                      <p className="truncate text-sm text-stone-600">{entry.placeName}</p>
+                      <p className="truncate text-sm text-muted">{entry.placeName}</p>
                     )}
-                    <p className="text-sm text-stone-500">
+                    <p className="text-sm text-muted">
                       {formatDay(entry.dateOn) ?? "No day yet"} · {entry.photoCount}{" "}
                       {entry.photoCount === 1 ? "photo" : "photos"}
                     </p>
