@@ -25,38 +25,42 @@ async function loadDates(): Promise<PathDate[]> {
   }));
 }
 
-/** Our dates as a winding trail, newest at the top. /path?mock=1 shows sample dates instead. */
+/**
+ * Our dates as a winding trail, newest at the top. /path?mock=1 shows sample dates instead.
+ * /path?open=<id> starts with that date open, as after adding it.
+ */
 export default async function PathPage({ searchParams }: PageProps<"/path">) {
   await requireSignIn();
-  const isMock = (await searchParams).mock === "1";
+  const { mock, open } = await searchParams;
+  const isMock = mock === "1";
   const dates = isMock ? mockDates : await loadDates();
 
   return (
     <>
-      <Header />
+      <Header current="path" />
       <main className="mx-auto w-full max-w-3xl flex-1 p-4">
-        <div className="mb-4 flex items-center justify-between">
-          <h1 className="text-xl font-semibold">Our path</h1>
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h1 className="title">Our path</h1>
           <div className="flex items-center gap-4">
             {dates.length > 0 && (
-              <a href="#path-end" className="text-sm text-stone-600 hover:text-stone-800">
+              <a href="#path-end" className="text-sm font-semibold text-muted hover:text-ink">
                 First date ↓
               </a>
             )}
-            <Link href={isMock ? "/path" : "/path?mock=1"} className="btn-secondary text-sm">
+            <Link href={isMock ? "/path" : "/path?mock=1"} className="btn-outline btn-small">
               {isMock ? "Our dates" : "Sample dates"}
             </Link>
           </div>
         </div>
 
         {isMock && (
-          <p className="mb-4 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">
+          <p className="mb-5 notice">
             Showing sample dates, not our real ones.
           </p>
         )}
 
         {dates.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-stone-400 p-8 text-center text-stone-600">
+          <p className="empty p-8">
             No dates yet.{" "}
             <Link href="/entries/new" className="underline">
               Add the first one
@@ -68,7 +72,11 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
             .
           </p>
         ) : (
-          <DatePath key={isMock ? "mock" : "real"} dates={dates} />
+          <DatePath
+            key={isMock ? "mock" : "real"}
+            dates={dates}
+            initialId={dates.find(({ id }) => id === open)?.id}
+          />
         )}
       </main>
     </>

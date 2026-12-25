@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { setPolaroids } from "../actions";
+import { pickedStatus, PolaroidChoices } from "../polaroid-choices";
 import { PhotoCard } from "./photo-card";
 
 export type GridPhoto = {
@@ -32,24 +33,17 @@ export function PhotoGrid({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-stone-600">
-          {photos.length > MAX_POLAROIDS
-            ? `${MAX_POLAROIDS} of these show as polaroids on your path.`
-            : "These show as polaroids on your path."}
-        </p>
-        {photos.length > 1 && (
-          <button type="button" onClick={() => setChoosing(true)} className="btn-secondary text-sm">
-            Choose polaroids
-          </button>
-        )}
-      </div>
+      {photos.length > 1 && (
+        <button type="button" onClick={() => setChoosing(true)} className="btn-secondary btn-small">
+          Choose favourites
+        </button>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {photos.map((photo, i) => (
           <PhotoCard
             key={photo.id}
             {...photo}
-            badge={i === 0 ? "Cover" : i < MAX_POLAROIDS ? `Polaroid ${i + 1}` : null}
+            badge={i === 0 ? "Cover" : i < MAX_POLAROIDS ? String(i + 1) : null}
           />
         ))}
       </div>
@@ -69,14 +63,6 @@ function PolaroidPicker({
   const [picked, setPicked] = useState(() => photos.slice(0, MAX_POLAROIDS).map(({ id }) => id));
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
-  const wanted = Math.min(MAX_POLAROIDS, photos.length);
-  const isFull = picked.length >= wanted;
-
-  function toggle(id: string) {
-    setPicked((current) =>
-      current.includes(id) ? current.filter((other) => other !== id) : [...current, id],
-    );
-  }
 
   function save() {
     setError(null);
@@ -93,69 +79,33 @@ function PolaroidPicker({
 
   return (
     <>
-      <p className="text-sm text-stone-600">
-        Tap photos to pick them, in the order you want. Number 1 is the cover.
-        {isFull && photos.length > wanted && " To swap one, tap it to unpick it first."}
-      </p>
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        {photos.map((photo, i) => {
-          const place = picked.indexOf(photo.id) + 1;
-          return (
-            <li key={photo.id}>
-              <button
-                type="button"
-                onClick={() => toggle(photo.id)}
-                disabled={saving || (isFull && place === 0)}
-                aria-pressed={place > 0}
-                aria-label={`${photo.caption || photo.originalFilename || `Photo ${i + 1}`}${
-                  place > 0 ? `, picked as number ${place}` : ""
-                }`}
-                className={`relative block aspect-square w-full cursor-pointer overflow-hidden rounded-lg bg-stone-200 disabled:cursor-default ${
-                  place > 0 ? "ring-4 ring-rose-600" : isFull ? "opacity-50" : ""
-                }`}
-              >
-                {/* The name shows through for formats the browser can't display, such as HEIC in Chrome. */}
-                <span className="absolute inset-0 p-1 text-left text-xs break-all text-stone-600">
-                  {photo.originalFilename}
-                </span>
-                {/* eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route */}
-                <img
-                  src={photo.src}
-                  alt=""
-                  loading="lazy"
-                  onError={(event) => {
-                    event.currentTarget.hidden = true;
-                  }}
-                  className="relative h-full w-full object-cover"
-                />
-                {place > 0 && (
-                  <span className="absolute top-1.5 left-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-rose-600 text-sm font-bold text-white">
-                    {place}
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-black/5">
-        <p aria-live="polite" className={`text-sm ${error ? "text-red-700" : "text-stone-700"}`}>
-          {error ??
-            `${picked.length} of ${wanted} picked${
-              picked.length > 0 && !isFull ? ". The next photos fill the rest." : ""
-            }`}
+      <PolaroidChoices
+        photos={photos.map((photo, i) => ({
+          id: photo.id,
+          src: photo.src,
+          label: photo.caption || photo.originalFilename || `Photo ${i + 1}`,
+          filename: photo.originalFilename,
+        }))}
+        picked={picked}
+        onChange={setPicked}
+        disabled={saving}
+      />
+      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-card p-3 pb-4 shadow-lg shadow-ink/20">
+        <p aria-live="polite" className={`text-sm ${error ? "text-coral-dark" : "text-muted"}`}>
+          {error ?? pickedStatus(picked.length, photos.length)}
         </p>
         <div className="flex gap-2">
-          <button type="button" onClick={onDone} disabled={saving} className="btn-secondary text-sm">
+          <button type="button" onClick={onDone} disabled={saving} className="btn-outline btn-small">
             Cancel
           </button>
           <button
             type="button"
             onClick={save}
             disabled={saving || picked.length === 0}
-            className="btn-primary text-sm"
+            aria-busy={saving}
+            className="btn-primary btn-small"
           >
-            {saving ? "Saving…" : "Save polaroids"}
+            {saving ? "Saving…" : "Save favourites"}
           </button>
         </div>
       </div>

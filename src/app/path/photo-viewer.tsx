@@ -32,7 +32,11 @@ export function PhotoViewer({
   const byArrow = useRef(false);
 
   useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
+    if (!dialog.current?.open) {
+      dialog.current?.showModal();
+      // Otherwise the back arrow starts out focused, with a ring around it.
+      dialog.current?.focus({ preventScroll: true });
+    }
     const slides = track.current;
     if (!slides) return;
     slides.scrollLeft = startIndex * slides.clientWidth;
@@ -99,10 +103,11 @@ export function PhotoViewer({
   return (
     <dialog
       ref={dialog}
+      tabIndex={-1}
       aria-label={`Photos from ${title}`}
       onClose={onClose}
       onKeyDown={onKeyDown}
-      className="fixed inset-0 h-dvh max-h-none w-full max-w-none touch-pan-x overflow-hidden bg-transparent backdrop:animate-panel backdrop:bg-violet-950/30"
+      className="fixed inset-0 h-dvh max-h-none w-full max-w-none touch-pan-x overflow-hidden bg-transparent outline-none backdrop:animate-panel backdrop:bg-ink/40"
     >
       <div
         ref={track}
@@ -132,13 +137,13 @@ export function PhotoViewer({
         ))}
       </div>
 
-      <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white p-1 text-stone-800 shadow-lg">
+      <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border-2 border-ink bg-lavender p-1 text-ink shadow-lg">
         {photos.length > 1 && (
           <>
             <ControlButton label="Previous photo" isOff={index === 0} onClick={() => step(-1)}>
               ←
             </ControlButton>
-            <p aria-live="polite" className="min-w-14 text-center text-sm">
+            <p aria-live="polite" className="min-w-16 text-center font-display font-semibold">
               {index + 1} of {photos.length}
             </p>
             <ControlButton
@@ -171,19 +176,19 @@ function Polaroid({
   const [loaded, setLoaded] = useState(isLoaded);
 
   return (
-    <figure className="bg-white p-3 pb-0 shadow-2xl ring-1 ring-black/5 md:p-4 md:pb-0">
+    <figure className="bg-white p-3 pb-0 shadow-2xl ring-1 ring-ink/5 md:p-4 md:pb-0">
       {/* eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route */}
       <img
         src={photo.url}
         alt={alt}
         draggable={false}
         onLoad={() => setLoaded(true)}
-        className={`max-h-[62dvh] max-w-[min(100vw-4.5rem,42rem)] bg-stone-200 ${
+        className={`max-h-[62dvh] max-w-[min(100vw-4.5rem,42rem)] bg-ink/10 ${
           loaded ? "" : "h-96 w-72 animate-pulse"
         }`}
       />
       {/* w-0 min-w-full: a long caption wraps instead of widening the frame. */}
-      <figcaption className="flex min-h-14 w-0 min-w-full items-center justify-center py-2 text-center text-stone-700">
+      <figcaption className="flex min-h-14 w-0 min-w-full items-center justify-center py-2 text-center text-muted">
         {photo.caption}
       </figcaption>
     </figure>
@@ -208,7 +213,7 @@ function ControlButton({
       aria-label={label}
       aria-disabled={isOff}
       className={`flex h-11 w-11 items-center justify-center rounded-full text-xl ${
-        isOff ? "opacity-30" : "cursor-pointer hover:bg-lavender"
+        isOff ? "opacity-30" : "cursor-pointer transition-colors hover:bg-ink hover:text-lavender"
       }`}
     >
       {children}

@@ -85,17 +85,23 @@ export async function deleteEntry(entryId: string): Promise<void> {
 export type UploadedPhoto = {
   pathname: string;
   originalFilename: string;
+  caption?: string;
   takenAt: string | null; // "YYYY-MM-DDTHH:mm:ss", camera local time
   latitude: number | null;
   longitude: number | null;
 };
 
 export type AddPhotosResult = {
-  added: number;
+  /** The saved photos' ids. */
+  ids: string[];
   filledDate: boolean;
   filledLocation: boolean;
   error?: string;
 };
+
+function captionOrNull(value: unknown): string | null {
+  return typeof value === "string" ? value.trim().slice(0, 2000) || null : null;
+}
 
 function finiteOrNull(value: unknown, limit: number): number | null {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= limit
@@ -106,7 +112,7 @@ function finiteOrNull(value: unknown, limit: number): number | null {
 /** Records photos that the browser already uploaded to Blob. */
 export async function addPhotos(entryId: string, uploaded: UploadedPhoto[]): Promise<AddPhotosResult> {
   await requireSignIn();
-  const none = { added: 0, filledDate: false, filledLocation: false };
+  const none = { ids: [], filledDate: false, filledLocation: false };
   if (!isUuid(entryId)) return { ...none, error: "Unknown entry." };
 
   const [entry] = await db.select().from(entries).where(eq(entries.id, entryId));
@@ -136,6 +142,7 @@ export async function addPhotos(entryId: string, uploaded: UploadedPhoto[]): Pro
       entryId,
       blobPathname: item.pathname,
       originalFilename: String(item.originalFilename ?? "").slice(0, 255) || null,
+      caption: captionOrNull(item.caption),
       contentType: blob.contentType,
       sizeBytes: blob.size,
       takenAt,
@@ -146,7 +153,11 @@ export async function addPhotos(entryId: string, uploaded: UploadedPhoto[]): Pro
   }
   if (rows.length === 0) return { ...none, error: "No photos could be saved." };
 
-  await db.insert(photos).values(rows).onConflictDoNothing({ target: photos.blobPathname });
+  const added = await db
+    .insert(photos)
+    .values(rows)
+    .onConflictDoNothing({ target: photos.blobPathname })
+    .returning({ id: photos.id });
 
   // Fill in the entry's day and map position from the photos if they're still empty.
   const withDate = rows.find((r) => r.takenAt);
@@ -166,16 +177,19 @@ export async function addPhotos(entryId: string, uploaded: UploadedPhoto[]): Pro
 
   revalidatePath("/");
   revalidatePath(`/entries/${entryId}`);
-  return { added: rows.length, filledDate: Boolean(fillDate), filledLocation: Boolean(fillGps) };
+  return {
+    ids: added.map(({ id }) => id),
+    filledDate: Boolean(fillDate),
+    filledLocation: Boolean(fillGps),
+  };
 }
 
 export async function updateCaption(photoId: string, caption: string): Promise<void> {
   await requireSignIn();
   if (!isUuid(photoId)) return;
-  const value = caption.trim().slice(0, 2000);
   const [row] = await db
     .update(photos)
-    .set({ caption: value === "" ? null : value })
+    .set({ caption: captionOrNull(caption) })
     .where(eq(photos.id, photoId))
     .returning({ entryId: photos.entryId });
   if (row) revalidatePath(`/entries/${row.entryId}`);

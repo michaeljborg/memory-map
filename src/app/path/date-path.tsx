@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatDay } from "../format";
 import { DateDetails } from "./date-details";
+import { monthStyle } from "./month-looks";
 
 export type PathPhoto = { url: string; caption: string | null };
 
@@ -50,15 +51,6 @@ function trailPoints(firstIndex: number, rows: number): string {
   }).join(" ");
 }
 
-// One colour per month in turn. Full class names, so Tailwind can find them.
-const THEMES = [
-  { banner: "bg-rose-700", node: "bg-rose-500 shadow-rose-700" },
-  { banner: "bg-amber-700", node: "bg-amber-500 shadow-amber-700" },
-  { banner: "bg-emerald-700", node: "bg-emerald-500 shadow-emerald-700" },
-  { banner: "bg-sky-700", node: "bg-sky-500 shadow-sky-700" },
-  { banner: "bg-violet-700", node: "bg-violet-500 shadow-violet-700" },
-];
-
 function monthLabel(key: string): string {
   const [y, m] = key.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-US", {
@@ -92,11 +84,18 @@ function groupByMonth(dates: PathDate[]): Month[] {
   return months;
 }
 
-export function DatePath({ dates }: { dates: PathDate[] }) {
+export function DatePath({
+  dates,
+  initialId = null,
+}: {
+  dates: PathDate[];
+  /** A date to start with open. */
+  initialId?: string | null;
+}) {
   const months = groupByMonth(dates);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState(initialId);
   const selected = dates.find((date) => date.id === selectedId);
-  const openedFrom = useRef<HTMLElement>(null);
+  const openedFrom = useRef<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const keepInPlace = useRef<{ stop: Element; y: number } | null>(null);
 
@@ -129,6 +128,9 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
   // Bring the opened date to the top of the screen, just under its month bar.
   useEffect(() => {
     if (!selectedId) return;
+    // A date that starts open wasn't tapped, so its stop has to be found.
+    openedFrom.current ??=
+      root.current?.querySelector<HTMLElement>(`[data-date="${CSS.escape(selectedId)}"]`) ?? null;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     openedFrom.current?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
   }, [selectedId]);
@@ -161,18 +163,15 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
         <div className="mb-4 flex justify-center">
           <Link
             href="/entries/new"
-            className="rounded-2xl border-2 border-dashed border-stone-400 bg-white px-6 py-4 font-medium text-stone-600 hover:border-rose-400 hover:text-rose-700"
+            className="empty bg-card px-6 py-4 font-semibold transition-colors hover:border-coral hover:text-ink"
           >
             + Add our next date
           </Link>
         </div>
-        {months.map((month, i) => (
+        {months.map((month) => (
           <MonthSection
             key={month.key}
             month={month}
-            theme={THEMES[i % THEMES.length]}
-            above={months[i - 1]}
-            below={months[i + 1]}
             isOpen={Boolean(selected)}
             selected={month.dates.find((date) => date.id === selectedId)}
             onSelect={toggle}
@@ -180,7 +179,7 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
             onOffscreen={closeOffscreen}
           />
         ))}
-        <p id="path-end" className="pt-3 pb-10 text-center text-sm font-medium text-stone-600">
+        <p id="path-end" className="pt-3 pb-10 text-center text-sm font-medium text-muted">
           Where it all started
         </p>
       </div>
@@ -190,9 +189,6 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
 
 function MonthSection({
   month,
-  theme,
-  above,
-  below,
   isOpen,
   selected,
   onSelect,
@@ -200,9 +196,6 @@ function MonthSection({
   onOffscreen,
 }: {
   month: Month;
-  theme: (typeof THEMES)[number];
-  above?: Month;
-  below?: Month;
   /** Whether any date is open, which slims the path down on phones. */
   isOpen: boolean;
   /** The open date, if it's in this month. */
@@ -217,22 +210,22 @@ function MonthSection({
   const trailEnd = trailX(month.firstIndex + month.dates.length);
 
   return (
-    <section id={month.key} aria-labelledby={`${month.key}-title`}>
-      <div
-        className={`sticky top-2 z-10 flex h-18 items-center justify-between rounded-2xl px-4 text-white shadow-md ${theme.banner}`}
-      >
-        <div>
-          <h2 id={`${month.key}-title`} className="text-lg font-bold">
+    <section id={month.key} aria-labelledby={`${month.key}-title`} style={monthStyle(month.key)}>
+      <div className="@container sticky top-2 z-10 flex h-18 items-center rounded-[22px] bg-(--month) px-5 text-(--month-text) shadow-[0_6px_0_0_var(--month-edge)]">
+        <div
+          aria-hidden
+          // The picture keeps its size and is cut off on the left. On banners narrower than
+          // most phones' (318px inside the padding) it also moves right, clear of the title.
+          className="absolute inset-0 rounded-[inherit] bg-(image:--month-art) bg-size-[auto_100%] bg-position-[right_min(0px,(100cqw-318px)*0.8)_top_0px] bg-no-repeat"
+        />
+        <div className="relative">
+          <h2 id={`${month.key}-title`} className="font-display text-xl leading-tight font-semibold">
             {month.label}
           </h2>
-          <p className="text-sm">
+          <p className="text-sm font-semibold">
             {month.dates.length} {month.dates.length === 1 ? "date" : "dates"}
           </p>
         </div>
-        <nav aria-label={`Months around ${month.label}`} className="flex gap-1">
-          {above && <MonthArrow month={above} symbol="↑" />}
-          {below && <MonthArrow month={below} symbol="↓" />}
-        </nav>
       </div>
 
       {/* On phones the details share this grid cell with the path, so the month grows to fit them. */}
@@ -249,7 +242,7 @@ function MonthSection({
             <polyline
               points={points}
               vectorEffect="non-scaling-stroke"
-              className="stroke-violet-300"
+              className="stroke-trail"
               strokeWidth={22}
             />
             <polyline
@@ -268,7 +261,6 @@ function MonthSection({
                 date={date}
                 x={trailX(month.firstIndex + i + 0.5)}
                 y={(i + 0.5) * ROW}
-                nodeClass={theme.node}
                 isOpen={isOpen}
                 isMonthOpen={Boolean(selected)}
                 isSelected={date.id === selected?.id}
@@ -300,7 +292,7 @@ function TrailExtension({ top, x }: { top: number; x: number }) {
       className="absolute w-px overflow-visible md:hidden"
       style={{ top, height: `calc(100% - ${top}px)`, left: `calc(var(--axis) + var(--swing) * ${x.toFixed(3)})` }}
     >
-      <path d="M0 0V1" vectorEffect="non-scaling-stroke" className="stroke-violet-300" strokeWidth={22} />
+      <path d="M0 0V1" vectorEffect="non-scaling-stroke" className="stroke-trail" strokeWidth={22} />
       <path
         d="M0 0V1"
         vectorEffect="non-scaling-stroke"
@@ -312,23 +304,10 @@ function TrailExtension({ top, x }: { top: number; x: number }) {
   );
 }
 
-function MonthArrow({ month, symbol }: { month: Month; symbol: string }) {
-  return (
-    <a
-      href={`#${month.key}`}
-      aria-label={`Go to ${month.label}`}
-      className="flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold hover:bg-white/20"
-    >
-      {symbol}
-    </a>
-  );
-}
-
 function DateStop({
   date,
   x,
   y,
-  nodeClass,
   isOpen,
   isMonthOpen,
   isSelected,
@@ -338,7 +317,6 @@ function DateStop({
   /** -1 (far left) to 1 (far right). */
   x: number;
   y: number;
-  nodeClass: string;
   isOpen: boolean;
   isMonthOpen: boolean;
   isSelected: boolean;
@@ -353,6 +331,7 @@ function DateStop({
     <li>
       <button
         type="button"
+        data-date={date.id}
         aria-expanded={isSelected}
         aria-label={`${date.title}, ${formatDay(date.dateOn) ?? "no day yet"}`}
         onClick={(event) => onSelect(date.id, event.currentTarget)}
@@ -360,8 +339,8 @@ function DateStop({
         style={{ top: y, left: `calc(var(--axis) + var(--swing) * ${x.toFixed(3)})` }}
       >
         <span
-          className={`flex size-(--node) items-center justify-center overflow-hidden rounded-full border-4 border-white text-2xl font-bold text-white shadow-[0_6px_0_0_var(--tw-shadow-color)] transition group-hover:-translate-y-0.5 ${nodeClass} ${
-            isSelected ? "scale-110 ring-4 ring-stone-800" : ""
+          className={`flex size-(--node) items-center justify-center overflow-hidden rounded-full border-4 border-white bg-(--month) font-display text-3xl font-semibold text-(--month-text) shadow-[0_6px_0_0_var(--month-edge)] transition duration-300 ease-spring group-hover:-translate-y-0.5 group-active:translate-y-1 group-active:shadow-[0_2px_0_0_var(--month-edge)] group-active:duration-75 motion-reduce:transition-none ${
+            isSelected ? "scale-110 ring-4 ring-ink" : ""
           }`}
         >
           {coverUrl ? (
@@ -383,13 +362,13 @@ function DateStop({
         >
           <span className="line-clamp-2 leading-tight font-semibold">{date.title}</span>
           {date.placeName && (
-            <span className="block truncate text-sm text-stone-600">{date.placeName}</span>
+            <span className="block truncate text-sm text-muted">{date.placeName}</span>
           )}
-          <span className="block text-xs text-stone-600">
+          <span className="block text-xs text-muted">
             {formatDay(date.dateOn) ?? "No day yet"}
           </span>
           {date.photoCount > 0 && (
-            <span className="block text-xs text-stone-600">
+            <span className="block text-xs text-muted">
               {date.photoCount} {date.photoCount === 1 ? "photo" : "photos"}
             </span>
           )}

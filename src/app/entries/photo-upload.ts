@@ -20,6 +20,9 @@ export type PhotoInfo = {
   longitude: number | null;
 };
 
+/** A photo to upload, with what's written on it if anything. */
+export type NewPhoto = { file: File; caption?: string };
+
 export type UploadUpdate = {
   state?: "uploading" | "done" | "failed";
   progress?: number;
@@ -65,15 +68,28 @@ export async function readPhotoInfo(file: File): Promise<PhotoInfo> {
   return { takenAt, latitude, longitude };
 }
 
+export type UploadOutcome = {
+  /** The saved photos' ids, in the order the photos were given. Null for any that failed. */
+  ids: (string | null)[];
+  failed: number;
+  filledDate: boolean;
+  filledLocation: boolean;
+};
+
 /** Uploads photos to an existing entry, a few at a time. A failed photo doesn't stop the rest. */
 export async function uploadPhotos(
   entryId: string,
-  files: File[],
+  photos: NewPhoto[],
   onUpdate: (index: number, update: UploadUpdate) => void,
-): Promise<{ failed: number; filledDate: boolean; filledLocation: boolean }> {
-  const outcome = { failed: 0, filledDate: false, filledLocation: false };
+): Promise<UploadOutcome> {
+  const outcome: UploadOutcome = {
+    ids: photos.map(() => null),
+    failed: 0,
+    filledDate: false,
+    filledLocation: false,
+  };
 
-  async function uploadOne(file: File, index: number) {
+  async function uploadOne({ file, caption }: NewPhoto, index: number) {
     onUpdate(index, { state: "uploading" });
     try {
       const info = await readPhotoInfo(file);
@@ -87,9 +103,10 @@ export async function uploadPhotos(
       });
       // Save each photo as soon as it's uploaded, so closing the page mid-batch loses nothing finished.
       const result = await addPhotos(entryId, [
-        { pathname: blob.pathname, originalFilename: file.name, ...info },
+        { pathname: blob.pathname, originalFilename: file.name, caption, ...info },
       ]);
       if (result.error) throw new Error(result.error);
+      outcome.ids[index] = result.ids[0] ?? null;
       outcome.filledDate ||= result.filledDate;
       outcome.filledLocation ||= result.filledLocation;
       onUpdate(index, { state: "done", progress: 100 });
@@ -101,11 +118,11 @@ export async function uploadPhotos(
 
   let next = 0;
   async function worker() {
-    while (next < files.length) {
+    while (next < photos.length) {
       const index = next++;
-      await uploadOne(files[index], index);
+      await uploadOne(photos[index], index);
     }
   }
-  await Promise.all(Array.from({ length: Math.min(PARALLEL_UPLOADS, files.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(PARALLEL_UPLOADS, photos.length) }, worker));
   return outcome;
 }
