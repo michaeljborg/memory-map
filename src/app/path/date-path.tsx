@@ -18,8 +18,8 @@ export type PathDate = {
   photoCount: number;
   /** All of the date's photos. The first is its cover, and the first few are its polaroids. */
   photos: PathPhoto[];
-  /** The date's own page. Null for sample dates, which have none. */
-  href: string | null;
+  /** The date's own page. */
+  href: string;
 };
 
 type Month = { key: string; label: string; dates: PathDate[]; firstIndex: number };
@@ -179,9 +179,16 @@ export function DatePath({
             onOffscreen={closeOffscreen}
           />
         ))}
-        <p id="path-end" className="pt-3 pb-10 text-center text-sm font-medium text-muted">
-          Where it all started
-        </p>
+        {/* Where it all started. The trail runs into the top of it. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG, with nothing to optimise */}
+        <img
+          id="path-end"
+          src="/our-bench.svg"
+          alt="The two of us on a bench, watching the sun set over the water"
+          width={344}
+          height={232}
+          className="relative mb-10 h-auto w-full rounded-[22px] shadow-[0_6px_0_0_#d9785f]"
+        />
       </div>
     </div>
   );

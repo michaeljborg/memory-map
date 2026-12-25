@@ -3,6 +3,7 @@ import { listEntries, photoUrl } from "@/lib/entries";
 import { requireSignIn } from "@/lib/session";
 import { formatDay } from "./format";
 import { Header } from "./header";
+import { TitleRow } from "./title-row";
 
 export default async function HomePage() {
   await requireSignIn();
@@ -12,12 +13,10 @@ export default async function HomePage() {
     <>
       <Header />
       <main className="mx-auto w-full max-w-3xl flex-1 p-4">
-        <div className="mb-5 flex items-center justify-between">
-          <h1 className="title">Our dates</h1>
-          <Link href="/entries/new" className="btn-primary">
-            + New date
-          </Link>
-        </div>
+        <TitleRow
+          title="Our dates"
+          action={{ href: "/entries/new", label: "New date", icon: <path d="M12 5v14M5 12h14" /> }}
+        />
 
         {list.length === 0 ? (
           <p className="empty p-8">

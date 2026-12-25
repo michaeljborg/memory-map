@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="92" height="96" viewBox="4 3 92 96">
+<circle cx="50" cy="53" r="46" fill="#d9785f"/>
+<clipPath id="badge">
+<circle cx="50" cy="49" r="46"/>
+</clipPath>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#ffb3c7"/>
+<stop offset="1" stop-color="#ffe0a8"/>
+</linearGradient>
+<g clip-path="url(#badge)">
+<rect x="0" y="0" width="100" height="60" rx="0" fill="url(#sky)"/>
+<circle cx="18" cy="50" r="15" fill="#ffd05c"/>
+<rect x="0" y="50" width="100" height="30" rx="0" fill="#8fa6ea"/>
+<path d="M6 57H28M10 63H22" fill="none" stroke="#ffe08a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 70Q50 62 100 70V100H0Z" fill="#7cbc74"/>
+<g transform="translate(50 71) scale(0.094)">
+<path d="M-330 60C-330 0-270-20-190-20S-40 0-40 80V300H-330Z" fill="#ede2c4"/>
+<path d="M20 90C30 20 90 0 160 0S300 20 310 100V300H20Z" fill="#fffdf8"/>
+<g transform="translate(-180 50) rotate(6)">
+<rect x="-52" y="-170" width="104" height="106" rx="20" fill="#edb896"/>
+<ellipse cx="-164" cy="-272" rx="32" ry="54" fill="#ee9c86"/>
+<ellipse cx="164" cy="-272" rx="32" ry="54" fill="#ee9c86"/>
+<path d="M-163-440V-290C-160-190-90-130 0-130S160-190 163-290V-440Z" fill="#edb896"/>
+<path d="M-164-440V-290C-150-200-90-170 0-170S150-200 164-290V-440Z" fill="#8a4528"/>
+<g transform="scale(-1 1)">
+<path d="M-168-430C-176-520-80-548-10-552 20-562 50-580 75-580 85-580 92-576 97-572 110-584 120-584 128-584 150-582 162-560 159-545 172-530 172-510 168-490 182-470 176-420 160-412 140-400 115-410 107-430 30-396-110-396-168-430Z" fill="#9d5131"/>
+<path d="M-60-510 4-530M44-522 95-548" fill="none" stroke="#6b2f1d" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g transform="translate(170 40) rotate(-7) scale(.94)">
+<path d="M-160-470C-200-300-200-60-184 60-172 130-90 150 0 146S178 130 188 60C200-60 200-300 160-470Z" fill="#42261c"/>
+<path d="M-96-380C-116-200-104-20-96 100M0-380V120M96-380C116-200 104-20 96 100" fill="none" stroke="#2c1710" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(0 0) rotate(-5 0 -470)">
+<ellipse cx="0" cy="-456" rx="250" ry="72" fill="#c7ac72"/>
+<ellipse cx="0" cy="-466" rx="250" ry="72" fill="#f1ddb0"/>
+<ellipse cx="0" cy="-472" rx="202" ry="48" fill="#e3cb95"/>
+<path d="M-148-490C-148-590-80-636 0-636S148-590 148-490V-470Q0-436-148-470Z" fill="#f1ddb0"/>
+<path d="M-149-508Q0-474 149-508V-468Q0-434-149-468Z" fill="#fff"/>
+</g>
+</g>
+</g>
+<rect x="0" y="90" width="100" height="10" rx="0" fill="#7cbc74"/>
+<rect x="10" y="76" width="80" height="6.5" rx="3" fill="#a56e46"/>
+<rect x="10" y="86" width="80" height="6.5" rx="3" fill="#8a5a3a"/>
+<rect x="17" y="72" width="5" height="26" rx="2" fill="#754a2e"/>
+<rect x="78" y="72" width="5" height="26" rx="2" fill="#754a2e"/>
+</g>
+</svg>
