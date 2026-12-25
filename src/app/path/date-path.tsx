@@ -84,11 +84,18 @@ function groupByMonth(dates: PathDate[]): Month[] {
   return months;
 }
 
-export function DatePath({ dates }: { dates: PathDate[] }) {
+export function DatePath({
+  dates,
+  initialId = null,
+}: {
+  dates: PathDate[];
+  /** A date to start with open. */
+  initialId?: string | null;
+}) {
   const months = groupByMonth(dates);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState(initialId);
   const selected = dates.find((date) => date.id === selectedId);
-  const openedFrom = useRef<HTMLElement>(null);
+  const openedFrom = useRef<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const keepInPlace = useRef<{ stop: Element; y: number } | null>(null);
 
@@ -121,6 +128,9 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
   // Bring the opened date to the top of the screen, just under its month bar.
   useEffect(() => {
     if (!selectedId) return;
+    // A date that starts open wasn't tapped, so its stop has to be found.
+    openedFrom.current ??=
+      root.current?.querySelector<HTMLElement>(`[data-date="${CSS.escape(selectedId)}"]`) ?? null;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     openedFrom.current?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
   }, [selectedId]);
@@ -321,6 +331,7 @@ function DateStop({
     <li>
       <button
         type="button"
+        data-date={date.id}
         aria-expanded={isSelected}
         aria-label={`${date.title}, ${formatDay(date.dateOn) ?? "no day yet"}`}
         onClick={(event) => onSelect(date.id, event.currentTarget)}

@@ -25,10 +25,14 @@ async function loadDates(): Promise<PathDate[]> {
   }));
 }
 
-/** Our dates as a winding trail, newest at the top. /path?mock=1 shows sample dates instead. */
+/**
+ * Our dates as a winding trail, newest at the top. /path?mock=1 shows sample dates instead.
+ * /path?open=<id> starts with that date open, as after adding it.
+ */
 export default async function PathPage({ searchParams }: PageProps<"/path">) {
   await requireSignIn();
-  const isMock = (await searchParams).mock === "1";
+  const { mock, open } = await searchParams;
+  const isMock = mock === "1";
   const dates = isMock ? mockDates : await loadDates();
 
   return (
@@ -68,7 +72,11 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
             .
           </p>
         ) : (
-          <DatePath key={isMock ? "mock" : "real"} dates={dates} />
+          <DatePath
+            key={isMock ? "mock" : "real"}
+            dates={dates}
+            initialId={dates.find(({ id }) => id === open)?.id}
+          />
         )}
       </main>
     </>
