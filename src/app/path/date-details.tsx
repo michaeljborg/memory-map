@@ -100,10 +100,10 @@ export function DateDetails({
       >
         <div className="flex items-start justify-between gap-1 md:gap-3">
           <div className="min-w-0">
-            <h2 id="date-details-title" className="text-xl leading-tight font-bold break-words md:text-2xl">
+            <h2 id="date-details-title" className="font-display text-2xl leading-tight font-semibold break-words md:text-3xl">
               {date.title}
             </h2>
-            <p className="mt-1 text-sm text-stone-600">
+            <p className="mt-1 text-sm font-semibold text-muted">
               {[date.placeName, formatDay(date.dateOn) ?? "No day yet"].filter(Boolean).join(" · ")}
             </p>
           </div>
@@ -111,7 +111,7 @@ export function DateDetails({
             type="button"
             onClick={onClose}
             aria-label="Close details"
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-xl text-stone-600 hover:bg-white/60"
+            className="btn-round text-lg"
           >
             ✕
           </button>
@@ -121,18 +121,18 @@ export function DateDetails({
         {date.photos.length > 0 ? (
           <PolaroidPile key={date.id} photos={date.photos} title={date.title} />
         ) : (
-          <p className="mt-6 rounded-lg border border-dashed border-stone-400 p-8 text-center text-stone-600">
+          <p className="empty mt-6 p-8">
             No photos yet.
           </p>
         )}
 
         <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-muted">
             {date.photos.length > MAX_POLAROIDS &&
               `Tap a photo to see all ${date.photos.length}`}
           </p>
           {date.href && (
-            <Link href={date.href} className="btn-secondary">
+            <Link href={date.href} className="btn-secondary btn-small">
               Open this date
             </Link>
           )}
@@ -171,15 +171,15 @@ function PolaroidPile({ photos, title }: { photos: PathPhoto[]; title: string })
                 setEnlarged({ index: i, rect: event.currentTarget.getBoundingClientRect() })
               }
               aria-label={`Enlarge photo ${i + 1}${photo.caption ? `: ${photo.caption}` : ""}`}
-              className="block w-full cursor-zoom-in bg-white p-[6%] pb-0 shadow-lg ring-1 ring-black/5"
+              className="block w-full cursor-zoom-in bg-white p-[6%] pb-0 shadow-lg ring-1 ring-ink/5"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route */}
               <img
                 src={photo.url}
                 alt=""
-                className="aspect-square w-full bg-stone-200 object-cover"
+                className="aspect-square w-full bg-ink/10 object-cover"
               />
-              <span className="flex h-6 items-center justify-center text-[0.625rem] text-stone-600 md:h-8 md:text-xs">
+              <span className="flex h-6 items-center justify-center text-[0.625rem] text-muted md:h-8 md:text-xs">
                 <span className="truncate">{photo.caption}</span>
               </span>
             </button>

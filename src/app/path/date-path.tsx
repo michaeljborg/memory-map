@@ -52,11 +52,26 @@ function trailPoints(firstIndex: number, rows: number): string {
 
 // One colour per month in turn. Full class names, so Tailwind can find them.
 const THEMES = [
-  { banner: "bg-rose-700", node: "bg-rose-500 shadow-rose-700" },
-  { banner: "bg-amber-700", node: "bg-amber-500 shadow-amber-700" },
-  { banner: "bg-emerald-700", node: "bg-emerald-500 shadow-emerald-700" },
-  { banner: "bg-sky-700", node: "bg-sky-500 shadow-sky-700" },
-  { banner: "bg-violet-700", node: "bg-violet-500 shadow-violet-700" },
+  {
+    banner: "bg-coral text-white shadow-coral-dark",
+    node: "bg-coral text-white shadow-coral-dark",
+  },
+  {
+    banner: "bg-gold text-ink shadow-gold-dark",
+    node: "bg-gold text-ink shadow-gold-dark",
+  },
+  {
+    banner: "bg-mint text-ink shadow-mint-dark",
+    node: "bg-mint text-ink shadow-mint-dark",
+  },
+  {
+    banner: "bg-grape text-white shadow-grape-dark",
+    node: "bg-grape text-white shadow-grape-dark",
+  },
+  {
+    banner: "bg-candy text-ink shadow-candy-dark",
+    node: "bg-candy text-ink shadow-candy-dark",
+  },
 ];
 
 function monthLabel(key: string): string {
@@ -161,7 +176,7 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
         <div className="mb-4 flex justify-center">
           <Link
             href="/entries/new"
-            className="rounded-2xl border-2 border-dashed border-stone-400 bg-white px-6 py-4 font-medium text-stone-600 hover:border-rose-400 hover:text-rose-700"
+            className="empty bg-card px-6 py-4 font-semibold transition-colors hover:border-coral hover:text-ink"
           >
             + Add our next date
           </Link>
@@ -180,7 +195,7 @@ export function DatePath({ dates }: { dates: PathDate[] }) {
             onOffscreen={closeOffscreen}
           />
         ))}
-        <p id="path-end" className="pt-3 pb-10 text-center text-sm font-medium text-stone-600">
+        <p id="path-end" className="pt-3 pb-10 text-center text-sm font-medium text-muted">
           Where it all started
         </p>
       </div>
@@ -219,13 +234,13 @@ function MonthSection({
   return (
     <section id={month.key} aria-labelledby={`${month.key}-title`}>
       <div
-        className={`sticky top-2 z-10 flex h-18 items-center justify-between rounded-2xl px-4 text-white shadow-md ${theme.banner}`}
+        className={`sticky top-2 z-10 flex h-18 items-center justify-between rounded-[22px] px-5 shadow-[0_6px_0_0_var(--tw-shadow-color)] ${theme.banner}`}
       >
         <div>
-          <h2 id={`${month.key}-title`} className="text-lg font-bold">
+          <h2 id={`${month.key}-title`} className="font-display text-xl leading-tight font-semibold">
             {month.label}
           </h2>
-          <p className="text-sm">
+          <p className="text-sm font-semibold">
             {month.dates.length} {month.dates.length === 1 ? "date" : "dates"}
           </p>
         </div>
@@ -249,7 +264,7 @@ function MonthSection({
             <polyline
               points={points}
               vectorEffect="non-scaling-stroke"
-              className="stroke-violet-300"
+              className="stroke-trail"
               strokeWidth={22}
             />
             <polyline
@@ -300,7 +315,7 @@ function TrailExtension({ top, x }: { top: number; x: number }) {
       className="absolute w-px overflow-visible md:hidden"
       style={{ top, height: `calc(100% - ${top}px)`, left: `calc(var(--axis) + var(--swing) * ${x.toFixed(3)})` }}
     >
-      <path d="M0 0V1" vectorEffect="non-scaling-stroke" className="stroke-violet-300" strokeWidth={22} />
+      <path d="M0 0V1" vectorEffect="non-scaling-stroke" className="stroke-trail" strokeWidth={22} />
       <path
         d="M0 0V1"
         vectorEffect="non-scaling-stroke"
@@ -317,7 +332,7 @@ function MonthArrow({ month, symbol }: { month: Month; symbol: string }) {
     <a
       href={`#${month.key}`}
       aria-label={`Go to ${month.label}`}
-      className="flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold hover:bg-white/20"
+      className="flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold transition-colors hover:bg-black/10"
     >
       {symbol}
     </a>
@@ -360,8 +375,8 @@ function DateStop({
         style={{ top: y, left: `calc(var(--axis) + var(--swing) * ${x.toFixed(3)})` }}
       >
         <span
-          className={`flex size-(--node) items-center justify-center overflow-hidden rounded-full border-4 border-white text-2xl font-bold text-white shadow-[0_6px_0_0_var(--tw-shadow-color)] transition group-hover:-translate-y-0.5 ${nodeClass} ${
-            isSelected ? "scale-110 ring-4 ring-stone-800" : ""
+          className={`flex size-(--node) items-center justify-center overflow-hidden rounded-full border-4 border-white font-display text-3xl font-semibold shadow-[0_6px_0_0_var(--tw-shadow-color)] transition duration-300 ease-spring group-hover:-translate-y-0.5 group-active:translate-y-1 group-active:shadow-[0_2px_0_0_var(--tw-shadow-color)] group-active:duration-75 motion-reduce:transition-none ${nodeClass} ${
+            isSelected ? "scale-110 ring-4 ring-ink" : ""
           }`}
         >
           {coverUrl ? (
@@ -383,13 +398,13 @@ function DateStop({
         >
           <span className="line-clamp-2 leading-tight font-semibold">{date.title}</span>
           {date.placeName && (
-            <span className="block truncate text-sm text-stone-600">{date.placeName}</span>
+            <span className="block truncate text-sm text-muted">{date.placeName}</span>
           )}
-          <span className="block text-xs text-stone-600">
+          <span className="block text-xs text-muted">
             {formatDay(date.dateOn) ?? "No day yet"}
           </span>
           {date.photoCount > 0 && (
-            <span className="block text-xs text-stone-600">
+            <span className="block text-xs text-muted">
               {date.photoCount} {date.photoCount === 1 ? "photo" : "photos"}
             </span>
           )}
