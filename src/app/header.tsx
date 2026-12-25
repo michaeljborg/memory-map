@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { LineIcon } from "./line-icon";
+import { Logo } from "./logo";
 import { logout } from "./login/actions";
 
 export function Header({ current }: { current?: "path" }) {
   return (
     <header>
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-4 pb-2">
-        <Link href="/" className="font-display text-2xl leading-none font-semibold">
-          Memory Map
+        <Link href="/" className="shrink-0 text-xl max-[360px]:text-base">
+          <Logo />
         </Link>
         <div className="flex items-center gap-2">
           <ViewSwitch to={current === "path" ? "dates" : "path"} />
