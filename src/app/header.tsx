@@ -9,18 +9,7 @@ export function Header({ current }: { current?: "path" }) {
           Memory Map
         </Link>
         <div className="flex items-center gap-2">
-          <Link
-            href="/path"
-            aria-current={current === "path" ? "page" : undefined}
-            className="flex h-11 items-center gap-1.5 rounded-full border-2 border-ink px-4 font-semibold transition-colors hover:bg-ink hover:text-lavender aria-[current]:bg-ink aria-[current]:text-lavender"
-          >
-            <Icon>
-              <circle cx="6" cy="19" r="3" />
-              <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
-              <circle cx="18" cy="5" r="3" />
-            </Icon>
-            Path
-          </Link>
+          <ViewSwitch to={current === "path" ? "dates" : "path"} />
           <form action={logout}>
             <button type="submit" aria-label="Sign out" title="Sign out" className="btn-round">
               <Icon>
@@ -33,6 +22,34 @@ export function Header({ current }: { current?: "path" }) {
         </div>
       </div>
     </header>
+  );
+}
+
+/** Switches between the list of dates and the path. It always shows the one you'd go to. */
+function ViewSwitch({ to }: { to: "dates" | "path" }) {
+  return (
+    <Link
+      href={to === "path" ? "/path" : "/"}
+      // The same width both ways, so it stays put when it switches.
+      className="flex h-11 w-28 items-center justify-center gap-1.5 rounded-full border-2 border-ink font-semibold transition-colors hover:bg-ink hover:text-lavender"
+    >
+      <Icon>
+        {to === "path" ? (
+          <>
+            <circle cx="6" cy="19" r="3" />
+            <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+            <circle cx="18" cy="5" r="3" />
+          </>
+        ) : (
+          <>
+            <rect x="3" y="4" width="6" height="6" rx="1.5" />
+            <rect x="3" y="14" width="6" height="6" rx="1.5" />
+            <path d="M13.5 7H21M13.5 17H21" />
+          </>
+        )}
+      </Icon>
+      {to === "path" ? "Path" : "Dates"}
+    </Link>
   );
 }
 
