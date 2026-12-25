@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listEntries, listPhotos, photoUrl } from "@/lib/entries";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../header";
+import { TitleRow } from "../title-row";
 import { DatePath, type PathDate, type PathPhoto } from "./date-path";
 
 async function loadDates(): Promise<PathDate[]> {
@@ -37,14 +38,14 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
     <>
       <Header current="path" />
       <main className="mx-auto w-full max-w-3xl flex-1 p-4">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <h1 className="title">Our path</h1>
-          {dates.length > 0 && (
-            <a href="#path-end" className="text-sm font-semibold text-muted hover:text-ink">
-              First date ↓
-            </a>
-          )}
-        </div>
+        <TitleRow
+          title="Our path"
+          action={
+            dates.length > 0
+              ? { href: "#path-end", label: "First date", icon: <path d="M12 5v14M6 13l6 6 6-6" /> }
+              : undefined
+          }
+        />
 
         {dates.length === 0 ? (
           <p className="empty p-8">

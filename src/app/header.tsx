@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LineIcon } from "./line-icon";
 import { logout } from "./login/actions";
 
 export function Header({ current }: { current?: "path" }) {
@@ -12,11 +13,11 @@ export function Header({ current }: { current?: "path" }) {
           <ViewSwitch to={current === "path" ? "dates" : "path"} />
           <form action={logout}>
             <button type="submit" aria-label="Sign out" title="Sign out" className="btn-round">
-              <Icon>
+              <LineIcon>
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <path d="m16 17 5-5-5-5" />
                 <path d="M21 12H9" />
-              </Icon>
+              </LineIcon>
             </button>
           </form>
         </div>
@@ -33,7 +34,7 @@ function ViewSwitch({ to }: { to: "dates" | "path" }) {
       // The same width both ways, so it stays put when it switches.
       className="flex h-11 w-28 items-center justify-center gap-1.5 rounded-full border-2 border-ink font-semibold transition-colors hover:bg-ink hover:text-lavender"
     >
-      <Icon>
+      <LineIcon>
         {to === "path" ? (
           <>
             <circle cx="6" cy="19" r="3" />
@@ -47,23 +48,8 @@ function ViewSwitch({ to }: { to: "dates" | "path" }) {
             <path d="M13.5 7H21M13.5 17H21" />
           </>
         )}
-      </Icon>
+      </LineIcon>
       {to === "path" ? "Path" : "Dates"}
     </Link>
-  );
-}
-
-function Icon({ children }: { children: React.ReactNode }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      className="h-5 w-5 fill-none stroke-current"
-      strokeWidth={2.2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {children}
-    </svg>
   );
 }
