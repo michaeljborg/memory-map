@@ -109,11 +109,7 @@ export function DateDetails({
           </p>
         )}
 
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-sm text-muted">
-            {date.photos.length > date.polaroidCount &&
-              `Tap a photo to see all ${date.photos.length}`}
-          </p>
+        <div className="mt-4 flex justify-center">
           <Link href={date.href} className="btn-secondary btn-small">
             Open this date
           </Link>
