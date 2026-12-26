@@ -9,9 +9,9 @@ import {
 } from "react";
 import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { formatDay } from "../format";
+import { PhotoViewer } from "../photo-viewer";
 import { PolaroidPile } from "../polaroid-pile";
 import type { OpenAction, PathDate, PathPhoto } from "./date-path";
-import { PhotoViewer } from "./photo-viewer";
 
 /** The panel beside the path: what we did that day and a few of its photos. */
 export function DateDetails({

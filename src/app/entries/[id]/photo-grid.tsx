@@ -3,29 +3,37 @@
 import { useState, useTransition } from "react";
 import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { setPolaroids } from "../actions";
+import { PhotoViewer } from "../../photo-viewer";
 import { pickedStatus, PolaroidChoices } from "../polaroid-choices";
 import { PhotoCard } from "./photo-card";
 
 export type GridPhoto = {
   id: string;
-  src: string;
+  url: string;
+  smallUrl: string;
   caption: string | null;
   takenAt: string | null;
   hasLocation: boolean;
   originalFilename: string | null;
 };
 
-/** All of a date's photos, with a mode for picking which ones are its polaroids. */
+/**
+ * All of a date's photos, with a mode for picking which ones are its polaroids. Tapping one enlarges
+ * it on this page: a link to the photo would leave no way back when opened from the home screen.
+ */
 export function PhotoGrid({
   entryId,
+  title,
   photos,
   startChoosing,
 }: {
   entryId: string;
+  title: string;
   photos: GridPhoto[];
   startChoosing: boolean;
 }) {
   const [choosing, setChoosing] = useState(startChoosing);
+  const [enlarged, setEnlarged] = useState<{ index: number; rect: DOMRect } | null>(null);
 
   if (choosing) {
     return <PolaroidPicker entryId={entryId} photos={photos} onDone={() => setChoosing(false)} />;
@@ -43,10 +51,20 @@ export function PhotoGrid({
           <PhotoCard
             key={photo.id}
             {...photo}
+            onEnlarge={(rect) => setEnlarged({ index: i, rect })}
             badge={i === 0 ? "Cover" : i < MAX_POLAROIDS ? String(i + 1) : null}
           />
         ))}
       </div>
+      {enlarged && (
+        <PhotoViewer
+          photos={photos}
+          title={title}
+          startIndex={enlarged.index}
+          startRect={enlarged.rect}
+          onClose={() => setEnlarged(null)}
+        />
+      )}
     </>
   );
 }
@@ -82,7 +100,7 @@ function PolaroidPicker({
       <PolaroidChoices
         photos={photos.map((photo, i) => ({
           id: photo.id,
-          src: photo.src,
+          src: photo.smallUrl,
           label: photo.caption || photo.originalFilename || `Photo ${i + 1}`,
           filename: photo.originalFilename,
         }))}

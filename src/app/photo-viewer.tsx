@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import type { PathPhoto } from "./date-path";
+
+export type ViewerPhoto = { url: string; smallUrl: string; caption: string | null };
 
 function prefersCalm(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -16,10 +17,10 @@ export function PhotoViewer({
   startRect,
   onClose,
 }: {
-  photos: PathPhoto[];
+  photos: ViewerPhoto[];
   title: string;
   startIndex: number;
-  /** Where the tapped polaroid is on screen. The enlarged one grows out of it. */
+  /** Where the tapped photo is on screen. The enlarged one grows out of it. */
   startRect: DOMRect;
   onClose: () => void;
 }) {
@@ -168,9 +169,9 @@ function Polaroid({
   alt,
   isLoaded,
 }: {
-  photo: PathPhoto;
+  photo: ViewerPhoto;
   alt: string;
-  /** The tapped photo is already on screen in the pile, so it needs no placeholder. */
+  /** The tapped photo is already on screen behind this, so it needs no placeholder. */
   isLoaded: boolean;
 }) {
   const [loaded, setLoaded] = useState(isLoaded);

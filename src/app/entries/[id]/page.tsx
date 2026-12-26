@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getEntry, photoUrl } from "@/lib/entries";
+import { getEntry, photoUrl, smallPhotoUrl } from "@/lib/entries";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../../header";
 import { updateEntry } from "../actions";
@@ -70,10 +70,12 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
           {photos.length > 0 && (
             <PhotoGrid
               entryId={entry.id}
+              title={entry.title}
               startChoosing={startChoosing}
               photos={photos.map((photo) => ({
                 id: photo.id,
-                src: photoUrl(photo.blobPathname),
+                url: photoUrl(photo.blobPathname),
+                smallUrl: smallPhotoUrl(photo.blobPathname),
                 caption: photo.caption,
                 takenAt: photo.takenAt,
                 hasLocation: photo.latitude != null && photo.longitude != null,
