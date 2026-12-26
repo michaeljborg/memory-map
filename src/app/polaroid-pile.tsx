@@ -66,7 +66,7 @@ export function PolaroidButton({
       }`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- private or local photos, not hosted images */}
-      <img src={url} alt="" className="aspect-square w-full bg-ink/10 object-cover" />
+      <img src={url} alt="" decoding="async" className="aspect-square w-full bg-ink/10 object-cover" />
       <span className="flex h-6 items-center justify-center text-[0.625rem] text-muted md:h-8 md:text-xs">
         <span className="truncate">{caption}</span>
       </span>

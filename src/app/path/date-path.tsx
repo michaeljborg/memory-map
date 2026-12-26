@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
+import { flushSync } from "react-dom";
 import { formatDay } from "../format";
 import { DateDetails } from "./date-details";
 import { monthStyle } from "./month-looks";
 
-export type PathPhoto = { url: string; caption: string | null };
+export type PathPhoto = { url: string; smallUrl: string; caption: string | null };
 
 export type PathDate = {
   id: string;
@@ -25,13 +26,17 @@ export type PathDate = {
 type Month = { key: string; label: string; dates: PathDate[]; firstIndex: number };
 
 // Path geometry in px. The trail is a sine wave and every date sits on it, one per row.
-// Its centre line, how far it swings and how big the dates are come from --axis, --swing and
-// --node, set in DatePath, so it can slim down to the left on phones while a date is open.
+// Its centre line and how far it swings come from --axis and --swing, set in DatePath, so it can
+// slim down to the left on phones while a date is open. Each piece slides there by itself, so every
+// piece needs the SLIDE classes and has to be there before the slide starts, or the trail breaks.
 const WIDTH = 320;
 const ROW = 300;
 const SWING = 76;
 const NODE = 76;
 const ROWS_PER_WAVE = 8;
+const SLIDE = "duration-500 ease-in-out motion-reduce:transition-none";
+/** How far down the screen the middle of an opened date ends up, just under its month bar. */
+const OPEN_Y = 134;
 
 /**
  * Where the trail is, `row` rows down the whole path: -1 is far left, 1 is far right.
@@ -49,6 +54,43 @@ function trailPoints(firstIndex: number, rows: number): string {
     const row = (i / steps) * rows;
     return `${trailX(firstIndex + row).toFixed(3)},${(row * ROW).toFixed(1)}`;
   }).join(" ");
+}
+
+type Open = {
+  selectedId: string | null;
+  /** The date that was open before, whose details are fading out. */
+  closingId: string | null;
+  /** How tall the month of the open date has to be to fit its details. */
+  fit: { id: string; height: number } | null;
+};
+
+export type OpenAction =
+  | { type: "toggle"; id: string }
+  | { type: "close" }
+  /** Closed by scrolling its details off screen. Its month stays tall until "shrink". */
+  | { type: "scrolledAway" }
+  | { type: "shrink" }
+  | { type: "faded" }
+  | { type: "measured"; id: string; height: number };
+
+function openReducer(state: Open, action: OpenAction): Open {
+  const { selectedId, fit } = state;
+  switch (action.type) {
+    case "toggle":
+      if (action.id !== selectedId) return { selectedId: action.id, closingId: selectedId, fit };
+      return { selectedId: null, closingId: selectedId, fit: null };
+    case "close":
+      return { selectedId: null, closingId: selectedId, fit: null };
+    case "scrolledAway":
+      return { selectedId: null, closingId: selectedId, fit };
+    case "shrink":
+      return { ...state, fit: null };
+    case "faded":
+      return { ...state, closingId: null };
+    case "measured":
+      if (fit?.id === action.id && fit.height === action.height) return state;
+      return { ...state, fit: { id: action.id, height: action.height } };
+  }
 }
 
 function monthLabel(key: string): string {
@@ -92,71 +134,136 @@ export function DatePath({
   /** A date to start with open. */
   initialId?: string | null;
 }) {
-  const months = groupByMonth(dates);
-  const [selectedId, setSelectedId] = useState(initialId);
-  const selected = dates.find((date) => date.id === selectedId);
-  const openedFrom = useRef<HTMLElement | null>(null);
+  const months = useMemo(() => groupByMonth(dates), [dates]);
+  const [{ selectedId, closingId, fit }, dispatch] = useReducer(openReducer, {
+    selectedId: initialId,
+    closingId: null,
+    fit: null,
+  });
   const root = useRef<HTMLDivElement>(null);
-  const keepInPlace = useRef<{ stop: Element; y: number } | null>(null);
+  const scrolledTo = useRef<string | null>(null);
+  const isTouching = useRef(false);
 
-  function toggle(id: string, stop: HTMLElement) {
-    openedFrom.current = stop;
-    setSelectedId(id === selectedId ? null : id);
+  function findStop(id: string) {
+    return root.current?.querySelector<HTMLElement>(`[data-date="${CSS.escape(id)}"]`);
   }
 
-  function close() {
-    setSelectedId(null);
-    openedFrom.current?.focus({ preventScroll: true });
-  }
-
-  /** Closes a date whose details were scrolled off screen, without moving what's on screen. */
-  function closeOffscreen() {
-    // On phones the open month gets shorter again, so note where a visible date is now.
-    const stops = Array.from(root.current?.querySelectorAll("ol button") ?? []);
-    const stop = stops.find((element) => centerY(element) > 0);
-    if (stop) keepInPlace.current = { stop, y: centerY(stop) };
-    setSelectedId(null);
-  }
-
-  useLayoutEffect(() => {
-    if (!keepInPlace.current) return;
-    const { stop, y } = keepInPlace.current;
-    keepInPlace.current = null;
-    window.scrollBy({ top: centerY(stop) - y, behavior: "instant" });
-  }, [selectedId]);
+  useEffect(() => {
+    if (!closingId) return;
+    // Once everything has stopped moving, as removing the photos takes a moment.
+    const timer = setTimeout(() => dispatch({ type: "faded" }), 600);
+    return () => clearTimeout(timer);
+  }, [closingId]);
 
   // Bring the opened date to the top of the screen, just under its month bar.
+  useLayoutEffect(() => {
+    const path = root.current;
+    if (!path) return;
+    if (!selectedId) {
+      if (!fit) {
+        path.style.paddingBottom = "";
+        // Closed on purpose, so go back to where it was opened from.
+        if (scrolledTo.current) findStop(scrolledTo.current)?.focus({ preventScroll: true });
+      }
+      scrolledTo.current = null;
+      return;
+    }
+    const stop = findStop(selectedId);
+    if (!stop || fit?.id !== selectedId) return;
+
+    // Months are still growing and shrinking, so work out where everything will end up.
+    let changeAbove = 0;
+    let change = 0;
+    for (const month of path.querySelectorAll<HTMLElement>("[data-height]")) {
+      const left = Number(month.dataset.height) - month.offsetHeight;
+      change += left;
+      if (month.getBoundingClientRect().bottom < centerY(stop)) changeAbove += left;
+    }
+    const top = window.scrollY + centerY(stop) + changeAbove - OPEN_Y;
+    const padding = parseFloat(getComputedStyle(path).paddingBottom);
+    const below = window.scrollY + path.getBoundingClientRect().bottom - padding - top;
+
+    // Just enough space under the path for the last dates to get to the top too.
+    const makeRoom = (height: number) => {
+      path.style.paddingBottom = `max(0px, 100lvh - ${Math.floor(height)}px)`;
+    };
+    makeRoom(below + Math.min(0, change));
+    const timer = setTimeout(() => makeRoom(below + change), 600);
+
+    if (scrolledTo.current !== selectedId) {
+      scrolledTo.current = selectedId;
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top, behavior: calm ? "instant" : "smooth" });
+    }
+    return () => clearTimeout(timer);
+  }, [selectedId, fit]);
+
   useEffect(() => {
-    if (!selectedId) return;
-    // A date that starts open wasn't tapped, so its stop has to be found.
-    openedFrom.current ??=
-      root.current?.querySelector<HTMLElement>(`[data-date="${CSS.escape(selectedId)}"]`) ?? null;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    openedFrom.current?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
-  }, [selectedId]);
+    const onTouch = (event: TouchEvent) => {
+      isTouching.current = event.touches.length > 0;
+    };
+    const events = ["touchstart", "touchend", "touchcancel"] as const;
+    events.forEach((name) => window.addEventListener(name, onTouch, { passive: true }));
+    return () => events.forEach((name) => window.removeEventListener(name, onTouch));
+  }, []);
+
+  // When a date closes because it was scrolled away, its month stays tall until the scrolling
+  // stops. Shrinking it means correcting the scroll position, which would fight the scrolling.
+  useEffect(() => {
+    if (selectedId || !fit) return;
+    const shrink = () => {
+      const month = findStop(fit.id)?.closest<HTMLElement>("[data-height]");
+      const stops = Array.from(root.current?.querySelectorAll("[data-date]") ?? []);
+      const stop = stops.find((element) => centerY(element) > 0);
+      if (!month || !stop) return dispatch({ type: "shrink" });
+
+      const { top, bottom } = month.getBoundingClientRect();
+      const isExtraVisible = bottom > 80 && top + Number(month.dataset.rows) < window.innerHeight;
+      if (isExtraVisible) return dispatch({ type: "shrink" });
+      const y = centerY(stop);
+      flushSync(() => dispatch({ type: "shrink" }));
+      month.getAnimations().forEach((animation) => animation.finish());
+      const moved = centerY(stop) - y;
+      if (moved) window.scrollBy({ top: moved, behavior: "instant" });
+    };
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => (isTouching.current ? wait() : shrink()), 150);
+    };
+    wait();
+    window.addEventListener("scroll", wait, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", wait);
+    };
+  }, [selectedId, fit]);
 
   useEffect(() => {
     if (!selectedId) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      if (event.key === "Escape") dispatch({ type: "close" });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedId]);
 
   return (
-    // The extra space while a date is open lets even the last one scroll up to the top.
-    // No browser scroll anchoring: closeOffscreen does that itself, as Safari may not.
+    // No browser scroll anchoring: we do that ourselves, as Safari may not.
     <div
       ref={root}
-      className={`relative [overflow-anchor:none] ${selected ? "pb-[calc(100dvh-20rem)]" : ""}`}
+      className={`relative [overflow-anchor:none] max-md:overflow-x-clip ${
+        selectedId ? "" : `transition-[padding] ${SLIDE}`
+      }`}
     >
       <div
         // With a date open the path moves left to make room: a slim trail under full-width month
         // bars on phones, a narrower path on tablets, and full size on large screens.
-        className={`transition-[width,margin] duration-500 ease-out [--axis:50%] [--node:76px] [--swing:76px] motion-reduce:transition-none ${
-          selected
-            ? "ml-0 w-full max-md:[--axis:46px] max-md:[--node:60px] max-md:[--swing:14px] md:w-80 lg:ml-[calc(50%-29rem)] lg:w-md"
+        // The dates follow data-open by CSS, so that opening one only re-renders its own month.
+        data-open={selectedId ? "" : undefined}
+        className={`group/path transition-[width,margin] ${SLIDE} [--axis:50%] [--swing:76px] ${
+          selectedId
+            ? "ml-0 w-full max-md:[--axis:46px] max-md:[--swing:14px] md:w-80 lg:ml-[calc(50%-29rem)] lg:w-md"
             : "ml-[max(0px,calc(50%-14rem))] w-[min(100%,28rem)]"
         }`}
       >
@@ -168,17 +275,19 @@ export function DatePath({
             + Add our next date
           </Link>
         </div>
-        {months.map((month) => (
-          <MonthSection
-            key={month.key}
-            month={month}
-            isOpen={Boolean(selected)}
-            selected={month.dates.find((date) => date.id === selectedId)}
-            onSelect={toggle}
-            onClose={close}
-            onOffscreen={closeOffscreen}
-          />
-        ))}
+        {months.map((month) => {
+          const has = (id?: string | null) => month.dates.some((date) => date.id === id);
+          return (
+            <MonthSection
+              key={month.key}
+              month={month}
+              selectedId={has(selectedId) ? selectedId : null}
+              closingId={has(closingId) ? closingId : null}
+              fitHeight={fit && has(fit.id) ? fit.height : 0}
+              dispatch={dispatch}
+            />
+          );
+        })}
         {/* Where it all started. The trail runs into the top of it. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG, with nothing to optimise */}
         <img
@@ -194,26 +303,23 @@ export function DatePath({
   );
 }
 
-function MonthSection({
+const MonthSection = memo(function MonthSection({
   month,
-  isOpen,
-  selected,
-  onSelect,
-  onClose,
-  onOffscreen,
+  selectedId,
+  closingId,
+  fitHeight,
+  dispatch,
 }: {
   month: Month;
-  /** Whether any date is open, which slims the path down on phones. */
-  isOpen: boolean;
-  /** The open date, if it's in this month. */
-  selected?: PathDate;
-  onSelect: (id: string, stop: HTMLElement) => void;
-  onClose: () => void;
-  onOffscreen: () => void;
+  /** The open date and the one fading out, if they're in this month. */
+  selectedId: string | null;
+  closingId: string | null;
+  /** How tall the month has to be to fit open details, or 0. */
+  fitHeight: number;
+  dispatch: (action: OpenAction) => void;
 }) {
   const height = month.dates.length * ROW;
   const points = trailPoints(month.firstIndex, month.dates.length);
-  const selectedRow = month.dates.findIndex((date) => date.id === selected?.id);
   const trailEnd = trailX(month.firstIndex + month.dates.length);
 
   return (
@@ -235,15 +341,20 @@ function MonthSection({
         </div>
       </div>
 
-      {/* On phones the details share this grid cell with the path, so the month grows to fit them. */}
-      <div className="grid">
-        <div className="relative [grid-area:1/1]" style={{ minHeight: height }}>
+      {/* On phones the details lie over this, next to the slim trail, and the month grows to fit them. */}
+      <div className="max-md:relative">
+        <div
+          data-rows={height}
+          data-height={Math.max(height, fitHeight)}
+          className={`relative transition-[height] ${SLIDE}`}
+          style={{ height: Math.max(height, fitHeight) }}
+        >
           <svg
             aria-hidden
             viewBox={`-1 0 2 ${height}`}
             preserveAspectRatio="none"
             style={{ height }}
-            className="absolute top-0 left-(--axis) w-[calc(var(--swing)*2)] -translate-x-1/2 overflow-visible fill-none transition-[left,width] duration-500 ease-out motion-reduce:transition-none"
+            className={`absolute top-0 left-(--axis) w-[calc(var(--swing)*2)] -translate-x-1/2 overflow-visible fill-none transition-[left,width] ${SLIDE}`}
             strokeLinejoin="round"
           >
             <polyline
@@ -260,7 +371,7 @@ function MonthSection({
               strokeDasharray="10 12"
             />
           </svg>
-          {selected && <TrailExtension top={height} x={trailEnd} />}
+          <TrailExtension top={height} x={trailEnd} />
           <ol>
             {month.dates.map((date, i) => (
               <DateStop
@@ -268,46 +379,45 @@ function MonthSection({
                 date={date}
                 x={trailX(month.firstIndex + i + 0.5)}
                 y={(i + 0.5) * ROW}
-                isOpen={isOpen}
-                isMonthOpen={Boolean(selected)}
-                isSelected={date.id === selected?.id}
-                onSelect={onSelect}
+                isMonthOpen={selectedId !== null}
+                isSelected={date.id === selectedId}
+                dispatch={dispatch}
               />
             ))}
           </ol>
         </div>
-        {selected && (
-          <DateDetails
-            date={selected}
-            stopY={(selectedRow + 0.5) * ROW}
-            onClose={onClose}
-            onOffscreen={onOffscreen}
-          />
+        {month.dates.map(
+          (date, i) =>
+            (date.id === selectedId || date.id === closingId) && (
+              <DateDetails
+                key={date.id}
+                date={date}
+                stopY={(i + 0.5) * ROW}
+                isClosing={date.id !== selectedId}
+                dispatch={dispatch}
+              />
+            ),
         )}
       </div>
     </section>
   );
-}
+});
 
-/** Runs the trail straight on to the next month when open details make a month taller (phones). */
+/**
+ * Runs the trail straight on to the next month while open details make a month taller (phones).
+ * Striped by a background, as browsers stretch the dashes of an SVG while it grows.
+ */
 function TrailExtension({ top, x }: { top: number; x: number }) {
   return (
-    <svg
+    <div
       aria-hidden
-      viewBox="0 0 1 1"
-      preserveAspectRatio="none"
-      className="absolute w-px overflow-visible md:hidden"
-      style={{ top, height: `calc(100% - ${top}px)`, left: `calc(var(--axis) + var(--swing) * ${x.toFixed(3)})` }}
-    >
-      <path d="M0 0V1" vectorEffect="non-scaling-stroke" className="stroke-trail" strokeWidth={22} />
-      <path
-        d="M0 0V1"
-        vectorEffect="non-scaling-stroke"
-        className="stroke-white"
-        strokeWidth={3}
-        strokeDasharray="10 12"
-      />
-    </svg>
+      className={`absolute w-[22px] -translate-x-1/2 bg-trail bg-[linear-gradient(white_10px,transparent_0)] bg-size-[3px_22px] bg-top bg-repeat-y transition-[left] md:hidden ${SLIDE}`}
+      style={{
+        top,
+        height: `calc(100% - ${top}px)`,
+        left: `calc(var(--axis) + var(--swing) * ${x.toFixed(3)})`,
+      }}
+    />
   );
 }
 
@@ -315,24 +425,36 @@ function DateStop({
   date,
   x,
   y,
-  isOpen,
   isMonthOpen,
   isSelected,
-  onSelect,
+  dispatch,
 }: {
   date: PathDate;
   /** -1 (far left) to 1 (far right). */
   x: number;
   y: number;
-  isOpen: boolean;
   isMonthOpen: boolean;
   isSelected: boolean;
-  onSelect: (id: string, stop: HTMLElement) => void;
+  dispatch: (action: OpenAction) => void;
 }) {
   // The text goes on whichever side of the node has more room.
   const textOnLeft = x > 0;
   const textWidth = Math.round(WIDTH / 2 + Math.abs(x) * SWING - NODE / 2 - 12);
-  const coverUrl = date.photos[0]?.url;
+  const coverUrl = date.photos[0]?.smallUrl;
+  const text = (
+    <>
+      <span className="line-clamp-2 leading-tight font-semibold">{date.title}</span>
+      {date.placeName && <span className="block truncate text-sm text-muted">{date.placeName}</span>}
+      <span className="block text-xs text-muted">{formatDay(date.dateOn) ?? "No day yet"}</span>
+      {date.photoCount > 0 && (
+        <span className="block text-xs text-muted">
+          {date.photoCount} {date.photoCount === 1 ? "photo" : "photos"}
+        </span>
+      )}
+    </>
+  );
+  const textClass =
+    "absolute top-1/2 -translate-y-1/2 transition-opacity duration-200 motion-reduce:transition-none";
 
   return (
     <li>
@@ -341,45 +463,50 @@ function DateStop({
         data-date={date.id}
         aria-expanded={isSelected}
         aria-label={`${date.title}, ${formatDay(date.dateOn) ?? "no day yet"}`}
-        onClick={(event) => onSelect(date.id, event.currentTarget)}
-        className="group absolute -translate-1/2 scroll-mt-24 cursor-pointer transition-[left] duration-500 ease-out motion-reduce:transition-none"
+        onClick={() => dispatch({ type: "toggle", id: date.id })}
+        className={`group absolute -translate-1/2 cursor-pointer transition-[left] ${SLIDE}`}
         style={{ top: y, left: `calc(var(--axis) + var(--swing) * ${x.toFixed(3)})` }}
       >
         <span
-          className={`flex size-(--node) items-center justify-center overflow-hidden rounded-full border-4 border-white bg-(--month) font-display text-3xl font-semibold text-(--month-text) shadow-[0_6px_0_0_var(--month-edge)] transition duration-300 ease-spring group-hover:-translate-y-0.5 group-active:translate-y-1 group-active:shadow-[0_2px_0_0_var(--month-edge)] group-active:duration-75 motion-reduce:transition-none ${
-            isSelected ? "scale-110 ring-4 ring-ink" : ""
+          className={`flex size-19 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-(--month) font-display text-3xl font-semibold text-(--month-text) shadow-[0_6px_0_0_var(--month-edge)] transition duration-300 ease-spring group-hover:-translate-y-0.5 group-active:translate-y-1 group-active:shadow-[0_2px_0_0_var(--month-edge)] group-active:duration-75 motion-reduce:transition-none ${
+            isSelected
+              ? "scale-110 ring-4 ring-ink max-md:scale-87"
+              : "max-md:group-data-open/path:scale-79"
           }`}
         >
           {coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route
-            <img src={coverUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <img src={coverUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
           ) : (
             <span aria-hidden>{date.dateOn ? Number(date.dateOn.slice(8)) : "?"}</span>
           )}
         </span>
+        {/* On phones with a date open, text is right of the slim trail, except in the open month,
+            where the details take that space. Text on the left fades over to a copy on the right. */}
         <span
-          // On phones with a date open, text goes right of the slim trail, except in the open
-          // month, where the details take that space.
-          className={`absolute top-1/2 -translate-y-1/2 ${
-            textOnLeft ? "right-full mr-3 text-right" : "left-full ml-3 text-left"
-          } ${isOpen ? "max-md:right-auto max-md:left-full max-md:mr-0 max-md:ml-3 max-md:text-left" : ""} ${
-            isMonthOpen ? "max-md:hidden" : ""
+          className={`${textClass} ${textOnLeft ? "right-full mr-3 text-right" : "left-full ml-3 text-left"} ${
+            isMonthOpen
+              ? "max-md:pointer-events-none max-md:opacity-0"
+              : textOnLeft
+                ? "max-md:group-data-open/path:pointer-events-none max-md:group-data-open/path:opacity-0"
+                : ""
           }`}
           style={{ width: textWidth }}
         >
-          <span className="line-clamp-2 leading-tight font-semibold">{date.title}</span>
-          {date.placeName && (
-            <span className="block truncate text-sm text-muted">{date.placeName}</span>
-          )}
-          <span className="block text-xs text-muted">
-            {formatDay(date.dateOn) ?? "No day yet"}
-          </span>
-          {date.photoCount > 0 && (
-            <span className="block text-xs text-muted">
-              {date.photoCount} {date.photoCount === 1 ? "photo" : "photos"}
-            </span>
-          )}
+          {text}
         </span>
+        {textOnLeft && (
+          <span
+            className={`${textClass} pointer-events-none left-full ml-1 text-left opacity-0 md:hidden ${
+              isMonthOpen
+                ? ""
+                : "group-data-open/path:pointer-events-auto group-data-open/path:opacity-100 group-data-open/path:delay-200"
+            }`}
+            style={{ width: textWidth }}
+          >
+            {text}
+          </span>
+        )}
       </button>
     </li>
   );

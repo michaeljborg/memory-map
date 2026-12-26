@@ -1,47 +1,69 @@
 import Link from "next/link";
-import { type CSSProperties, useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { formatDay } from "../format";
 import { PolaroidPile } from "../polaroid-pile";
-import type { PathDate, PathPhoto } from "./date-path";
+import type { OpenAction, PathDate, PathPhoto } from "./date-path";
 import { PhotoViewer } from "./photo-viewer";
 
 /** The panel beside the path: what we did that day and a few of its photos. */
 export function DateDetails({
   date,
   stopY,
-  onClose,
-  onOffscreen,
+  isClosing,
+  dispatch,
 }: {
   date: PathDate;
   /** How far down its month the date sits, in px. On phones the details start level with it. */
   stopY: number;
-  onClose: () => void;
-  /** Called when the details have been scrolled out of view. */
-  onOffscreen: () => void;
+  /** Fading out, after which it's removed. */
+  isClosing: boolean;
+  dispatch: (action: OpenAction) => void;
 }) {
   const panel = useRef<HTMLElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const handleOffscreen = useEffectEvent(onOffscreen);
+  const top = stopY - 38;
+  // How tall the month has to be to fit the details: 0 where they're beside the path.
+  const measure = useEffectEvent(() => {
+    const isPhone = window.matchMedia("(width < 48rem)").matches;
+    const height = isPhone && content.current ? top + content.current.offsetHeight : 0;
+    dispatch({ type: "measured", id: date.id, height });
+  });
+
+  // Before the first paint, so the month starts growing in the same frame as the path moves.
+  useLayoutEffect(() => {
+    if (isClosing || !content.current) return;
+    measure();
+    const observer = new ResizeObserver(() => measure());
+    observer.observe(content.current);
+    return () => observer.disconnect();
+  }, [isClosing]);
 
   useEffect(() => {
-    panel.current?.focus({ preventScroll: true });
-  }, [date.id]);
+    if (!isClosing) panel.current?.focus({ preventScroll: true });
+  }, [isClosing]);
 
   useEffect(() => {
-    if (!content.current) return;
+    if (isClosing || !content.current) return;
     let wasVisible = false;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) wasVisible = true;
-        else if (wasVisible) handleOffscreen();
+        else if (wasVisible) dispatch({ type: "scrolledAway" });
       },
       // Behind the month bar at the top counts as out of view.
       { rootMargin: "-80px 0px 0px" },
     );
     observer.observe(content.current);
     return () => observer.disconnect();
-  }, [date.id]);
+  }, [isClosing, dispatch]);
 
   return (
     // Phones: next to the slim trail, inside the month and under its bar. Larger screens: beside
@@ -49,9 +71,12 @@ export function DateDetails({
     <aside
       ref={panel}
       tabIndex={-1}
-      aria-labelledby="date-details-title"
-      style={{ "--details-top": `${stopY - 38}px` } as CSSProperties}
-      className="animate-panel outline-none [grid-area:1/1] motion-reduce:animate-none max-md:mt-(--details-top) max-md:ml-26 md:absolute md:inset-y-0 md:right-0 md:left-84 lg:right-auto lg:left-[calc(50%+1rem)] lg:w-120"
+      inert={isClosing}
+      aria-labelledby={`details-${date.id}`}
+      style={{ "--details-top": `${top}px` } as CSSProperties}
+      className={`absolute right-0 bottom-0 outline-none transition-opacity ease-out motion-reduce:transition-none max-md:top-(--details-top) max-md:left-26 md:top-0 md:left-84 lg:right-auto lg:left-[calc(50%+1rem)] lg:w-120 ${
+        isClosing ? "opacity-0 duration-200" : "duration-400 starting:opacity-0"
+      }`}
     >
       <div
         ref={content}
@@ -59,7 +84,7 @@ export function DateDetails({
       >
         <div className="flex items-start justify-between gap-1 md:gap-3">
           <div className="min-w-0">
-            <h2 id="date-details-title" className="font-display text-2xl leading-tight font-semibold break-words md:text-3xl">
+            <h2 id={`details-${date.id}`} className="font-display text-2xl leading-tight font-semibold break-words md:text-3xl">
               {date.title}
             </h2>
             <p className="mt-1 text-sm font-semibold text-muted">
@@ -68,7 +93,7 @@ export function DateDetails({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => dispatch({ type: "close" })}
             aria-label="Close details"
             className="btn-round text-lg"
           >
@@ -106,7 +131,9 @@ function DatePolaroids({ photos, title }: { photos: PathPhoto[]; title: string }
   return (
     <>
       <PolaroidPile
-        photos={photos.slice(0, MAX_POLAROIDS)}
+        photos={photos
+          .slice(0, MAX_POLAROIDS)
+          .map(({ smallUrl, caption }) => ({ url: smallUrl, caption }))}
         labelOf={(i) => `Enlarge photo ${i + 1}${photos[i].caption ? `: ${photos[i].caption}` : ""}`}
         onTap={(index, polaroid) => setEnlarged({ index, rect: polaroid.getBoundingClientRect() })}
         className="mt-5 max-w-[26rem]"

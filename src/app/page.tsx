@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listEntries, photoUrl } from "@/lib/entries";
+import { listEntries, smallPhotoUrl } from "@/lib/entries";
 import { requireSignIn } from "@/lib/session";
 import { formatDay } from "./format";
 import { Header } from "./header";
@@ -34,7 +34,7 @@ export default async function HomePage() {
                     {entry.coverPathname ? (
                       // eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route
                       <img
-                        src={photoUrl(entry.coverPathname)}
+                        src={smallPhotoUrl(entry.coverPathname)}
                         alt=""
                         loading="lazy"
                         className="h-full w-full rounded-2xl bg-ink/10 object-cover"
