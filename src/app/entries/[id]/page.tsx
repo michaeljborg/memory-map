@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEntry, photoUrl, smallPhotoUrl } from "@/lib/entries";
+import { countPolaroids } from "@/lib/polaroids";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../../header";
 import { updateEntry } from "../actions";
@@ -71,6 +72,7 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
             <PhotoGrid
               entryId={entry.id}
               title={entry.title}
+              polaroidCount={countPolaroids(photos.length, entry.polaroidCount)}
               startChoosing={startChoosing}
               photos={photos.map((photo) => ({
                 id: photo.id,

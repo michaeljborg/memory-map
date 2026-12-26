@@ -18,20 +18,28 @@ function fillPolaroids({ photos, polaroids }: Selection, count: number): string[
   return [...polaroids, ...others.slice(0, count)];
 }
 
-export function addToSelection({ photos, polaroids }: Selection, added: PickedPhoto[]): Selection {
-  const all = [...photos, ...added];
+/** Whether as many polaroids are picked as fit. If not, someone chose to have fewer. */
+export function isFull({ photos, polaroids }: Selection): boolean {
+  return polaroids.length >= Math.min(MAX_POLAROIDS, photos.length);
+}
+
+/** Adds photos. They fill up the polaroids, unless someone chose to have fewer. */
+export function addToSelection(selection: Selection, added: PickedPhoto[]): Selection {
+  const { polaroids } = selection;
+  const photos = [...selection.photos, ...added];
+  if (!isFull(selection)) return { photos, polaroids };
   return {
-    photos: all,
-    polaroids: fillPolaroids({ photos: all, polaroids }, MAX_POLAROIDS - polaroids.length),
+    photos,
+    polaroids: fillPolaroids({ photos, polaroids }, MAX_POLAROIDS - polaroids.length),
   };
 }
 
-/** Removes a photo. If it was a polaroid, the next photo becomes one instead. */
-export function removeFromSelection({ photos, polaroids }: Selection, id: string): Selection {
-  const left = photos.filter((photo) => photo.id !== id);
-  if (!polaroids.includes(id)) return { photos: left, polaroids };
-  const kept = polaroids.filter((other) => other !== id);
-  return { photos: left, polaroids: fillPolaroids({ photos: left, polaroids: kept }, 1) };
+/** Removes a photo. The next photo takes its place as a polaroid, unless fewer were chosen. */
+export function removeFromSelection(selection: Selection, id: string): Selection {
+  const photos = selection.photos.filter((photo) => photo.id !== id);
+  const polaroids = selection.polaroids.filter((other) => other !== id);
+  if (!selection.polaroids.includes(id) || !isFull(selection)) return { photos, polaroids };
+  return { photos, polaroids: fillPolaroids({ photos, polaroids }, 1) };
 }
 
 export function pickedPolaroids({ photos, polaroids }: Selection): PickedPhoto[] {

@@ -25,18 +25,28 @@ export function PhotoGrid({
   entryId,
   title,
   photos,
+  polaroidCount,
   startChoosing,
 }: {
   entryId: string;
   title: string;
   photos: GridPhoto[];
+  /** How many of the first photos are its polaroids. */
+  polaroidCount: number;
   startChoosing: boolean;
 }) {
   const [choosing, setChoosing] = useState(startChoosing);
   const [enlarged, setEnlarged] = useState<{ index: number; rect: DOMRect } | null>(null);
 
   if (choosing) {
-    return <PolaroidPicker entryId={entryId} photos={photos} onDone={() => setChoosing(false)} />;
+    return (
+      <PolaroidPicker
+        entryId={entryId}
+        photos={photos}
+        polaroidCount={polaroidCount}
+        onDone={() => setChoosing(false)}
+      />
+    );
   }
 
   return (
@@ -52,7 +62,7 @@ export function PhotoGrid({
             key={photo.id}
             {...photo}
             onEnlarge={(rect) => setEnlarged({ index: i, rect })}
-            badge={i === 0 ? "Cover" : i < MAX_POLAROIDS ? String(i + 1) : null}
+            badge={i === 0 ? "Cover" : i < polaroidCount ? String(i + 1) : null}
           />
         ))}
       </div>
@@ -72,13 +82,15 @@ export function PhotoGrid({
 function PolaroidPicker({
   entryId,
   photos,
+  polaroidCount,
   onDone,
 }: {
   entryId: string;
   photos: GridPhoto[];
+  polaroidCount: number;
   onDone: () => void;
 }) {
-  const [picked, setPicked] = useState(() => photos.slice(0, MAX_POLAROIDS).map(({ id }) => id));
+  const [picked, setPicked] = useState(() => photos.slice(0, polaroidCount).map(({ id }) => id));
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
@@ -86,7 +98,8 @@ function PolaroidPicker({
     setError(null);
     startSaving(async () => {
       try {
-        const result = await setPolaroids(entryId, picked);
+        const isFull = picked.length >= Math.min(MAX_POLAROIDS, photos.length);
+        const result = await setPolaroids(entryId, picked, isFull);
         if (result.error) setError(result.error);
         else onDone();
       } catch {

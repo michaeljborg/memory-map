@@ -9,16 +9,16 @@ import { EntryForm } from "../entry-form";
 import { readPhotoInfo, uploadPhotos } from "../photo-upload";
 import { PhotoInput } from "./photo-input";
 import { PolaroidStep } from "./polaroid-step";
-import { addToSelection, firstDay, pickedPolaroids, type Selection } from "./selection";
+import { addToSelection, firstDay, isFull, pickedPolaroids, type Selection } from "./selection";
 
 const STEPS = ["photos", "favourites", "details"] as const;
 type Step = (typeof STEPS)[number];
 
 /** Saves which photos are the polaroids, by their saved ids. False if that failed. */
-async function savePolaroids(entryId: string, photoIds: string[]): Promise<boolean> {
-  if (photoIds.length < 2) return true; // nothing to put in order
+async function savePolaroids(entryId: string, photoIds: string[], full: boolean): Promise<boolean> {
+  if (photoIds.length < (full ? 2 : 1)) return true; // nothing to put in order
   try {
-    return !(await setPolaroids(entryId, photoIds)).error;
+    return !(await setPolaroids(entryId, photoIds, full)).error;
   } catch (error) {
     unstable_rethrow(error);
     return false;
@@ -81,9 +81,10 @@ export function NewEntryForm() {
       },
     );
     // Photos are saved in the order their uploads finish, so the polaroids are set afterwards.
-    // If any weren't picked or didn't upload, the next photos fill in.
-    const saved = ids.filter((id) => id !== null);
-    const polaroidsSaved = await savePolaroids(entryId, saved.slice(0, MAX_POLAROIDS));
+    // If one didn't upload, the next photo fills in, unless fewer were chosen.
+    const full = polaroids.length === 0 || isFull(selection);
+    const saved = ids.slice(0, full ? undefined : polaroids.length).filter((id) => id !== null);
+    const polaroidsSaved = await savePolaroids(entryId, saved.slice(0, MAX_POLAROIDS), full);
 
     if (failed === 0 && polaroidsSaved) {
       router.replace(`/path?open=${entryId}`);
@@ -156,7 +157,7 @@ export function NewEntryForm() {
           <button
             type="button"
             onClick={() => goTo("details")}
-            disabled={reading}
+            disabled={reading || selection.polaroids.length === 0}
             className="btn-primary px-8"
           >
             Next

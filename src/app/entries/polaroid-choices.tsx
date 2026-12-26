@@ -5,11 +5,11 @@ import { MAX_POLAROIDS } from "@/lib/polaroids";
 
 export type PolaroidChoice = { id: string; src: string; label: string; filename: string | null };
 
-/** How many polaroids are picked, e.g. "3 of 5 picked". */
+/** How many polaroids are picked, e.g. "3 picked, up to 5". */
 export function pickedStatus(picked: number, photos: number): string {
-  const wanted = Math.min(MAX_POLAROIDS, photos);
-  const rest = picked < wanted ? ". We'll fill in the rest." : "";
-  return `${picked} of ${wanted} picked${rest}`;
+  if (picked === 0) return "Pick at least 1";
+  const max = Math.min(MAX_POLAROIDS, photos);
+  return picked < max ? `${picked} picked, up to ${max}` : `${picked} picked`;
 }
 
 /** Photos to tap to pick a date's polaroids, numbered in the order they were picked. */

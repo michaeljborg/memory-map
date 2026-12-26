@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listEntries, listPhotos, photoUrl, smallPhotoUrl } from "@/lib/entries";
+import { countPolaroids } from "@/lib/polaroids";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../header";
 import { TitleRow } from "../title-row";
@@ -20,6 +21,7 @@ async function loadDates(): Promise<PathDate[]> {
     dateOn: entry.dateOn,
     description: entry.description,
     photoCount: entry.photoCount,
+    polaroidCount: countPolaroids(entry.photoCount, entry.polaroidCount),
     photos: photosByEntry.get(entry.id) ?? [],
     href: `/entries/${entry.id}`,
   }));

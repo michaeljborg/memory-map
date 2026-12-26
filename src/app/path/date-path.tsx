@@ -17,6 +17,8 @@ export type PathDate = {
   dateOn: string | null;
   description: string | null;
   photoCount: number;
+  /** How many of the first photos show as polaroids. */
+  polaroidCount: number;
   /** All of the date's photos. The first is its cover, and the first few are its polaroids. */
   photos: PathPhoto[];
   /** The date's own page. */
