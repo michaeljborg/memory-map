@@ -17,6 +17,8 @@ export type PathDate = {
   dateOn: string | null;
   description: string | null;
   photoCount: number;
+  /** How many of the first photos show as polaroids. */
+  polaroidCount: number;
   /** All of the date's photos. The first is its cover, and the first few are its polaroids. */
   photos: PathPhoto[];
   /** The date's own page. */
@@ -444,7 +446,9 @@ function DateStop({
   const text = (
     <>
       <span className="line-clamp-2 leading-tight font-semibold">{date.title}</span>
-      {date.placeName && <span className="block truncate text-sm text-muted">{date.placeName}</span>}
+      {date.placeName && (
+        <span className="my-0.5 block text-sm leading-tight wrap-break-word text-muted">{date.placeName}</span>
+      )}
       <span className="block text-xs text-muted">{formatDay(date.dateOn) ?? "No day yet"}</span>
       {date.photoCount > 0 && (
         <span className="block text-xs text-muted">

@@ -5,16 +5,27 @@ import { deletePhoto, updateCaption } from "../actions";
 
 type Props = {
   id: string;
-  src: string;
+  smallUrl: string;
   caption: string | null;
   takenAt: string | null;
   hasLocation: boolean;
   originalFilename: string | null;
   /** Shown on the photo, e.g. "Cover". */
   badge: string | null;
+  /** Called with where the photo is on screen. */
+  onEnlarge: (rect: DOMRect) => void;
 };
 
-export function PhotoCard({ id, src, caption, takenAt, hasLocation, originalFilename, badge }: Props) {
+export function PhotoCard({
+  id,
+  smallUrl,
+  caption,
+  takenAt,
+  hasLocation,
+  originalFilename,
+  badge,
+  onEnlarge,
+}: Props) {
   const [saved, setSaved] = useState(caption ?? "");
   const [draft, setDraft] = useState(caption ?? "");
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -33,6 +44,7 @@ export function PhotoCard({ id, src, caption, takenAt, hasLocation, originalFile
     startTransition(() => deletePhoto(id));
   }
 
+  const name = saved || originalFilename || "Photo";
   const when = takenAt
     ? // Stored as camera wall-clock time ("2026-12-15 19:30:00"); show it as-is.
       new Date(takenAt.replace(" ", "T") + "Z").toLocaleString("en-US", {
@@ -46,7 +58,13 @@ export function PhotoCard({ id, src, caption, takenAt, hasLocation, originalFile
 
   return (
     <div className={`card overflow-hidden ${pending ? "opacity-60" : ""}`}>
-      <a href={src} target="_blank" rel="noreferrer" className="relative block aspect-square bg-ink/10">
+      <button
+        type="button"
+        onClick={(event) => onEnlarge(event.currentTarget.getBoundingClientRect())}
+        disabled={previewFailed}
+        aria-label={previewFailed ? undefined : `Enlarge ${name}`}
+        className="relative block aspect-square w-full cursor-pointer bg-ink/10 disabled:cursor-default"
+      >
         {badge && (
           <span
             className={`absolute top-2 left-2 rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -63,14 +81,15 @@ export function PhotoCard({ id, src, caption, takenAt, hasLocation, originalFile
         ) : (
           // eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route
           <img
-            src={src}
-            alt={saved || originalFilename || "Photo"}
+            src={smallUrl}
+            alt=""
             loading="lazy"
+            decoding="async"
             onError={() => setPreviewFailed(true)}
             className="h-full w-full object-cover"
           />
         )}
-      </a>
+      </button>
       <div className="space-y-2 p-2.5">
         <textarea
           value={draft}

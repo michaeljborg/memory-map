@@ -195,8 +195,15 @@ export async function updateCaption(photoId: string, caption: string): Promise<v
   if (row) revalidatePath(`/entries/${row.entryId}`);
 }
 
-/** Moves the picked photos to the front, in the order given. The rest keep their order. */
-export async function setPolaroids(entryId: string, photoIds: string[]): Promise<{ error?: string }> {
+/**
+ * Moves the picked photos to the front, in the order given. The rest keep their order.
+ * With `isFull`, as many were picked as fit, so photos added later can still join them.
+ */
+export async function setPolaroids(
+  entryId: string,
+  photoIds: string[],
+  isFull: boolean,
+): Promise<{ error?: string }> {
   await requireSignIn();
   if (!isUuid(entryId) || !Array.isArray(photoIds)) return { error: "Unknown entry." };
 
@@ -215,11 +222,17 @@ export async function setPolaroids(entryId: string, photoIds: string[]): Promise
     [...picked, ...rest].map((id) => sql`${id}`),
     sql`, `,
   );
-  // One statement, so the order can't end up half changed.
-  await db
-    .update(photos)
-    .set({ sortOrder: sql`array_position(array[${ordered}]::uuid[], ${photos.id}) - 1` })
-    .where(and(eq(photos.entryId, entryId), sql`${photos.id} in (${ordered})`));
+  // A batch is one transaction, so the choice can't end up half saved.
+  await db.batch([
+    db
+      .update(photos)
+      .set({ sortOrder: sql`array_position(array[${ordered}]::uuid[], ${photos.id}) - 1` })
+      .where(and(eq(photos.entryId, entryId), sql`${photos.id} in (${ordered})`)),
+    db
+      .update(entries)
+      .set({ polaroidCount: isFull ? null : picked.length })
+      .where(eq(entries.id, entryId)),
+  ]);
 
   revalidatePath("/");
   revalidatePath(`/entries/${entryId}`);
@@ -234,8 +247,26 @@ export async function deletePhoto(photoId: string): Promise<void> {
     .from(photos)
     .where(eq(photos.id, photoId));
   if (!row) return;
+  const first = await db
+    .select({ id: photos.id, polaroidCount: entries.polaroidCount })
+    .from(photos)
+    .innerJoin(entries, eq(entries.id, photos.entryId))
+    .where(eq(photos.entryId, row.entryId))
+    .orderBy(asc(photos.sortOrder), asc(photos.createdAt))
+    .limit(MAX_POLAROIDS);
+  const place = first.findIndex(({ id }) => id === photoId);
+  const count = first[0]?.polaroidCount ?? null;
+
   await del(row.pathname);
   await db.delete(photos).where(eq(photos.id, photoId));
+  // One polaroid fewer, or the next photo would take its place. But a date with photos always has
+  // a cover, and one without any starts over.
+  if (count !== null && place >= 0 && place < count) {
+    await db
+      .update(entries)
+      .set({ polaroidCount: first.length === 1 ? null : Math.max(1, count - 1) })
+      .where(eq(entries.id, row.entryId));
+  }
   revalidatePath("/");
   revalidatePath(`/entries/${row.entryId}`);
 }

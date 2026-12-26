@@ -32,6 +32,7 @@ export async function listEntries() {
       placeName: entries.placeName,
       dateOn: entries.dateOn,
       description: entries.description,
+      polaroidCount: entries.polaroidCount,
       photoCount: sql<number>`count(${photos.id})::int`,
       coverPathname: sql<string | null>`(array_agg(${photos.blobPathname} order by ${photos.sortOrder}, ${photos.createdAt}) filter (where ${photos.id} is not null))[1]`,
     })

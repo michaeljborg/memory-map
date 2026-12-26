@@ -7,11 +7,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { formatDay } from "../format";
+import { PhotoViewer } from "../photo-viewer";
 import { PolaroidPile } from "../polaroid-pile";
-import type { OpenAction, PathDate, PathPhoto } from "./date-path";
-import { PhotoViewer } from "./photo-viewer";
+import type { OpenAction, PathDate } from "./date-path";
 
 /** The panel beside the path: what we did that day and a few of its photos. */
 export function DateDetails({
@@ -103,18 +102,14 @@ export function DateDetails({
         {date.description && <p className="mt-3 whitespace-pre-line">{date.description}</p>}
 
         {date.photos.length > 0 ? (
-          <DatePolaroids key={date.id} photos={date.photos} title={date.title} />
+          <DatePolaroids key={date.id} date={date} />
         ) : (
           <p className="empty mt-6 p-8">
             No photos yet.
           </p>
         )}
 
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-sm text-muted">
-            {date.photos.length > MAX_POLAROIDS &&
-              `Tap a photo to see all ${date.photos.length}`}
-          </p>
+        <div className="mt-4 flex justify-center">
           <Link href={date.href} className="btn-secondary btn-small">
             Open this date
           </Link>
@@ -125,14 +120,14 @@ export function DateDetails({
 }
 
 /** The date's polaroids. Tapping one enlarges it, and from there you can go through every photo. */
-function DatePolaroids({ photos, title }: { photos: PathPhoto[]; title: string }) {
+function DatePolaroids({ date: { photos, polaroidCount, title } }: { date: PathDate }) {
   const [enlarged, setEnlarged] = useState<{ index: number; rect: DOMRect } | null>(null);
 
   return (
     <>
       <PolaroidPile
         photos={photos
-          .slice(0, MAX_POLAROIDS)
+          .slice(0, polaroidCount)
           .map(({ smallUrl, caption }) => ({ url: smallUrl, caption }))}
         labelOf={(i) => `Enlarge photo ${i + 1}${photos[i].caption ? `: ${photos[i].caption}` : ""}`}
         onTap={(index, polaroid) => setEnlarged({ index, rect: polaroid.getBoundingClientRect() })}

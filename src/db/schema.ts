@@ -19,6 +19,8 @@ export const entries = pgTable("entries", {
   // Map position. Filled from the first photo with GPS until a place search exists.
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
+  // How many polaroids were picked, if fewer than fit. Empty means as many as fit.
+  polaroidCount: integer("polaroid_count"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
