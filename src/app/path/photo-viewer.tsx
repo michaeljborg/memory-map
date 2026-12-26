@@ -174,12 +174,29 @@ function Polaroid({
   isLoaded: boolean;
 }) {
   const [loaded, setLoaded] = useState(isLoaded);
+  // Starts as the small copy, and turns sharp once the full photo is ready to draw.
+  const [src, setSrc] = useState(photo.smallUrl);
+
+  useEffect(() => {
+    let isGone = false;
+    const full = new Image();
+    full.src = photo.url;
+    full.decode().then(
+      () => {
+        if (!isGone) setSrc(photo.url);
+      },
+      () => {}, // The small copy stays.
+    );
+    return () => {
+      isGone = true;
+    };
+  }, [photo.url]);
 
   return (
     <figure className="bg-white p-3 pb-0 shadow-2xl ring-1 ring-ink/5 md:p-4 md:pb-0">
       {/* eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route */}
       <img
-        src={photo.url}
+        src={src}
         alt={alt}
         draggable={false}
         onLoad={() => setLoaded(true)}

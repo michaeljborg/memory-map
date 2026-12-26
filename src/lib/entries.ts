@@ -19,6 +19,11 @@ export function photoUrl(blobPathname: string): string {
   return "/photos/" + blobPathname.split("/").map(encodeURIComponent).join("/");
 }
 
+/** A small copy of the same photo, for anything shown smaller than the enlarged view. */
+export function smallPhotoUrl(blobPathname: string): string {
+  return photoUrl(blobPathname) + "?small";
+}
+
 export async function listEntries() {
   return db
     .select({

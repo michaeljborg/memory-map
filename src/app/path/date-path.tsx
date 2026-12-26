@@ -6,7 +6,7 @@ import { formatDay } from "../format";
 import { DateDetails } from "./date-details";
 import { monthStyle } from "./month-looks";
 
-export type PathPhoto = { url: string; caption: string | null };
+export type PathPhoto = { url: string; smallUrl: string; caption: string | null };
 
 export type PathDate = {
   id: string;
@@ -332,7 +332,7 @@ function DateStop({
   // The text goes on whichever side of the node has more room.
   const textOnLeft = x > 0;
   const textWidth = Math.round(WIDTH / 2 + Math.abs(x) * SWING - NODE / 2 - 12);
-  const coverUrl = date.photos[0]?.url;
+  const coverUrl = date.photos[0]?.smallUrl;
 
   return (
     <li>
@@ -352,7 +352,7 @@ function DateStop({
         >
           {coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route
-            <img src={coverUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <img src={coverUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
           ) : (
             <span aria-hidden>{date.dateOn ? Number(date.dateOn.slice(8)) : "?"}</span>
           )}

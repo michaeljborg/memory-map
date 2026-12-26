@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listEntries, listPhotos, photoUrl } from "@/lib/entries";
+import { listEntries, listPhotos, photoUrl, smallPhotoUrl } from "@/lib/entries";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../header";
 import { TitleRow } from "../title-row";
@@ -10,7 +10,7 @@ async function loadDates(): Promise<PathDate[]> {
   const photosByEntry = new Map<string, PathPhoto[]>();
   for (const { entryId, blobPathname, caption } of allPhotos) {
     const photos = photosByEntry.get(entryId) ?? [];
-    photos.push({ url: photoUrl(blobPathname), caption });
+    photos.push({ url: photoUrl(blobPathname), smallUrl: smallPhotoUrl(blobPathname), caption });
     photosByEntry.set(entryId, photos);
   }
   return list.map((entry) => ({

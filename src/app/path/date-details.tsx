@@ -106,7 +106,9 @@ function DatePolaroids({ photos, title }: { photos: PathPhoto[]; title: string }
   return (
     <>
       <PolaroidPile
-        photos={photos.slice(0, MAX_POLAROIDS)}
+        photos={photos
+          .slice(0, MAX_POLAROIDS)
+          .map(({ smallUrl, caption }) => ({ url: smallUrl, caption }))}
         labelOf={(i) => `Enlarge photo ${i + 1}${photos[i].caption ? `: ${photos[i].caption}` : ""}`}
         onTap={(index, polaroid) => setEnlarged({ index, rect: polaroid.getBoundingClientRect() })}
         className="mt-5 max-w-[26rem]"
