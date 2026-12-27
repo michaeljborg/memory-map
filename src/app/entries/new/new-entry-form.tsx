@@ -7,6 +7,7 @@ import { PolaroidPile } from "../../polaroid-pile";
 import { createEntry, type FormState, setPolaroids } from "../actions";
 import { EntryForm } from "../entry-form";
 import { readPhotoInfo, uploadPhotos } from "../photo-upload";
+import { CaptionFields } from "./caption-fields";
 import { PhotoInput } from "./photo-input";
 import { PolaroidStep } from "./polaroid-step";
 import { addToSelection, firstDay, isFull, pickedPolaroids, type Selection } from "./selection";
@@ -25,7 +26,7 @@ async function savePolaroids(entryId: string, photoIds: string[], full: boolean)
   }
 }
 
-/** Adds a date in three steps: its photos, its polaroids, then the details. */
+/** Adds a date in three steps: its photos, its polaroids, then the details and descriptions. */
 export function NewEntryForm() {
   const router = useRouter();
   const [selection, setSelection] = useState<Selection>({ photos: [], polaroids: [] });
@@ -57,6 +58,13 @@ export function NewEntryForm() {
     setSelection((current) => addToSelection(current, added));
     setReading(false);
     if (step === "photos") goTo("favourites");
+  }
+
+  function setCaption(id: string, caption: string) {
+    setSelection(({ photos, polaroids }) => ({
+      polaroids,
+      photos: photos.map((photo) => (photo.id === id ? { ...photo, caption } : photo)),
+    }));
   }
 
   async function save(state: FormState, formData: FormData): Promise<FormState> {
@@ -147,22 +155,16 @@ export function NewEntryForm() {
 
       <StepSection
         isShown={step === "favourites" && !saving}
-        title="Choose your favourites"
+        title={photos.length > MAX_POLAROIDS ? `Choose up to ${MAX_POLAROIDS} favourites` : "Choose your favourites"}
       >
-        <PolaroidStep selection={selection} onChange={setSelection} onAdd={add} busy={reading} />
-        <div className="sticky bottom-3 z-20 mt-5 flex justify-between gap-3 rounded-[22px] bg-card p-3 pb-4 shadow-lg shadow-ink/20">
-          <button type="button" onClick={() => window.history.back()} className="btn-outline">
-            Back
-          </button>
-          <button
-            type="button"
-            onClick={() => goTo("details")}
-            disabled={reading || selection.polaroids.length === 0}
-            className="btn-primary px-8"
-          >
-            Next
-          </button>
-        </div>
+        <PolaroidStep
+          selection={selection}
+          onChange={setSelection}
+          onAdd={add}
+          busy={reading}
+          onBack={() => window.history.back()}
+          onNext={() => goTo("details")}
+        />
       </StepSection>
 
       <StepSection isShown={step === "details" && !saving} title="What did you do?">
@@ -176,7 +178,9 @@ export function NewEntryForm() {
           }
           submitLabel="Create date"
           onBack={() => window.history.back()}
-        />
+        >
+          <CaptionFields photos={pickedPolaroids(selection)} onChange={setCaption} />
+        </EntryForm>
       </StepSection>
 
       {saving && (

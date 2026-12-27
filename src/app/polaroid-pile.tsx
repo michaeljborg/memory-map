@@ -41,19 +41,17 @@ const PILES: Record<number, { width: number; spots: Spot[] }> = {
 };
 
 /** One photo as a polaroid. It's a button, unless there's nothing to do on tapping it. */
-export function PolaroidButton({
+function PolaroidButton({
   url,
   caption,
   label,
   onTap,
-  isActive = false,
 }: {
   url: string;
   caption: string | null;
   /** What tapping it does, for screen readers. */
   label?: string;
   onTap?: (polaroid: HTMLElement) => void;
-  isActive?: boolean;
 }) {
   return (
     <button
@@ -61,9 +59,7 @@ export function PolaroidButton({
       disabled={!onTap}
       onClick={(event) => onTap?.(event.currentTarget)}
       aria-label={label}
-      className={`block w-full cursor-pointer bg-white p-[6%] pb-0 shadow-lg disabled:cursor-default ${
-        isActive ? "ring-4 ring-coral" : "ring-1 ring-ink/5"
-      }`}
+      className="block w-full cursor-pointer bg-white p-[6%] pb-0 shadow-lg ring-1 ring-ink/5 disabled:cursor-default"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- private or local photos, not hosted images */}
       <img src={url} alt="" decoding="async" className="aspect-square w-full bg-ink/10 object-cover" />

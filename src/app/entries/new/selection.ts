@@ -12,34 +12,23 @@ export type PickedPhoto = {
 /** The new date's photos, and the ids of those picked as polaroids, cover first. */
 export type Selection = { photos: PickedPhoto[]; polaroids: string[] };
 
-/** Fills `count` more polaroid places with the first photos that aren't picked yet. */
-function fillPolaroids({ photos, polaroids }: Selection, count: number): string[] {
-  const others = photos.map(({ id }) => id).filter((id) => !polaroids.includes(id));
-  return [...polaroids, ...others.slice(0, count)];
-}
-
 /** Whether as many polaroids are picked as fit. If not, someone chose to have fewer. */
 export function isFull({ photos, polaroids }: Selection): boolean {
   return polaroids.length >= Math.min(MAX_POLAROIDS, photos.length);
 }
 
-/** Adds photos. They fill up the polaroids, unless someone chose to have fewer. */
+/** Adds photos. While they all fit as polaroids they're all picked, unless someone chose fewer. */
 export function addToSelection(selection: Selection, added: PickedPhoto[]): Selection {
-  const { polaroids } = selection;
   const photos = [...selection.photos, ...added];
-  if (!isFull(selection)) return { photos, polaroids };
-  return {
-    photos,
-    polaroids: fillPolaroids({ photos, polaroids }, MAX_POLAROIDS - polaroids.length),
-  };
+  const pickAll = photos.length <= MAX_POLAROIDS && isFull(selection);
+  return { photos, polaroids: pickAll ? photos.map(({ id }) => id) : selection.polaroids };
 }
 
-/** Removes a photo. The next photo takes its place as a polaroid, unless fewer were chosen. */
-export function removeFromSelection(selection: Selection, id: string): Selection {
-  const photos = selection.photos.filter((photo) => photo.id !== id);
-  const polaroids = selection.polaroids.filter((other) => other !== id);
-  if (!selection.polaroids.includes(id) || !isFull(selection)) return { photos, polaroids };
-  return { photos, polaroids: fillPolaroids({ photos, polaroids }, 1) };
+export function removeFromSelection({ photos, polaroids }: Selection, id: string): Selection {
+  return {
+    photos: photos.filter((photo) => photo.id !== id),
+    polaroids: polaroids.filter((other) => other !== id),
+  };
 }
 
 export function pickedPolaroids({ photos, polaroids }: Selection): PickedPhoto[] {

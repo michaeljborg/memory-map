@@ -91,6 +91,7 @@ function PolaroidPicker({
   onDone: () => void;
 }) {
   const [picked, setPicked] = useState(() => photos.slice(0, polaroidCount).map(({ id }) => id));
+  const [triedMore, setTriedMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
@@ -118,12 +119,16 @@ function PolaroidPicker({
           filename: photo.originalFilename,
         }))}
         picked={picked}
-        onChange={setPicked}
+        onChange={(ids) => {
+          setTriedMore(false);
+          setPicked(ids);
+        }}
+        onTriedMore={() => setTriedMore(true)}
         disabled={saving}
       />
       <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-card p-3 pb-4 shadow-lg shadow-ink/20">
         <p aria-live="polite" className={`text-sm ${error ? "text-coral-dark" : "text-muted"}`}>
-          {error ?? pickedStatus(picked.length, photos.length)}
+          {error ?? pickedStatus(picked.length, photos.length, triedMore)}
         </p>
         <div className="flex gap-2">
           <button type="button" onClick={onDone} disabled={saving} className="btn-outline btn-small">

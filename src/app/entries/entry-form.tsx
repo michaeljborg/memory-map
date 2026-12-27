@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { type ReactNode, startTransition, useActionState, useState } from "react";
 import type { FormState } from "./actions";
 
 type Values = {
@@ -17,6 +17,7 @@ export function EntryForm({
   placeHint,
   submitLabel,
   onBack,
+  children,
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   values?: Values;
@@ -27,6 +28,8 @@ export function EntryForm({
   submitLabel: string;
   /** Adds a back button. */
   onBack?: () => void;
+  /** More fields, shown last. */
+  children?: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [chosenDay, setChosenDay] = useState(values.dateOn ?? null);
@@ -99,6 +102,7 @@ export function EntryForm({
           className="input"
         />
       </div>
+      {children}
       <div className="flex flex-wrap items-center gap-3">
         {onBack && (
           <button type="button" onClick={onBack} disabled={pending} className="btn-outline">
