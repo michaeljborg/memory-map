@@ -7,12 +7,13 @@ export type LoginState = { error?: string } | undefined;
 
 export async function login(_state: LoginState, formData: FormData): Promise<LoginState> {
   const password = String(formData.get("password") ?? "");
-  if (!checkPassword(password)) {
+  const access = checkPassword(password);
+  if (!access) {
     // Small delay to slow down guessing.
     await new Promise((resolve) => setTimeout(resolve, 800));
     return { error: "That password isn't right." };
   }
-  await createSession();
+  await createSession(access);
   redirect("/");
 }
 

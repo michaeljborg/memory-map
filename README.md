@@ -12,7 +12,7 @@ A private scrapbook web app for two people. Each entry is a date we went on, wit
 
 A small upload-and-label tool, live at https://memory-map-chi-smoky.vercel.app:
 
-- **Sign-in:** one shared password (`APP_PASSWORD` on Vercel) and a signed cookie that lasts 30 days.
+- **Sign-in:** one shared password (`APP_PASSWORD` on Vercel) and a signed cookie that lasts 30 days. An optional second password (`DATES_PASSWORD`) gives access to everything but the path. Remove it and redeploy to sign out everyone who used it.
 - **Dates:** create a date with a title, place, day and description, then upload photos and caption them.
 - **Photos:** uploaded full-size from the browser straight to the private Blob store, and shown only to signed-in users through `/photos/...`.
 - **Auto-fill:** each photo's camera time and GPS are saved. If a date has no day or map position yet, the first photo that has one fills it in.

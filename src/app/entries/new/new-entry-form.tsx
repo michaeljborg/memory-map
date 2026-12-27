@@ -27,7 +27,12 @@ async function savePolaroids(entryId: string, photoIds: string[], full: boolean)
 }
 
 /** Adds a date in three steps: its photos, its polaroids, then the details and descriptions. */
-export function NewEntryForm() {
+export function NewEntryForm({
+  showOnPath,
+}: {
+  /** Whether to open the new date on the path afterwards, instead of going to the list of dates. */
+  showOnPath: boolean;
+}) {
   const router = useRouter();
   const [selection, setSelection] = useState<Selection>({ photos: [], polaroids: [] });
   const [reading, setReading] = useState(false);
@@ -95,7 +100,7 @@ export function NewEntryForm() {
     const polaroidsSaved = await savePolaroids(entryId, saved.slice(0, MAX_POLAROIDS), full);
 
     if (failed === 0 && polaroidsSaved) {
-      router.replace(`/path?open=${entryId}`);
+      router.replace(showOnPath ? `/path?open=${entryId}` : "/");
     } else {
       // The date exists now, so what failed is put right on its own page.
       const query = new URLSearchParams();

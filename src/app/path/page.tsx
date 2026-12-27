@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { listEntries, listPhotos, photoUrl, smallPhotoUrl } from "@/lib/entries";
 import { countPolaroids } from "@/lib/polaroids";
-import { requireSignIn } from "@/lib/session";
+import { requirePathAccess } from "@/lib/session";
 import { Header } from "../header";
 import { TitleRow } from "../title-row";
 import { DatePath, type PathDate, type PathPhoto } from "./date-path";
@@ -32,7 +32,7 @@ async function loadDates(): Promise<PathDate[]> {
  * /path?open=<id> starts with that date open, as after adding it.
  */
 export default async function PathPage({ searchParams }: PageProps<"/path">) {
-  await requireSignIn();
+  await requirePathAccess();
   const { open } = await searchParams;
   const dates = await loadDates();
 

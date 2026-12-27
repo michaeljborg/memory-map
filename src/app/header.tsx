@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { canSeePath } from "@/lib/session";
 import { LineIcon } from "./line-icon";
 import { Logo } from "./logo";
 import { logout } from "./login/actions";
 
-export function Header({ current }: { current?: "path" }) {
+export async function Header({ current }: { current?: "path" }) {
   return (
     <header>
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-4 pb-2">
@@ -11,7 +12,7 @@ export function Header({ current }: { current?: "path" }) {
           <Logo />
         </Link>
         <div className="flex items-center gap-2">
-          <ViewSwitch to={current === "path" ? "dates" : "path"} />
+          {(await canSeePath()) && <ViewSwitch to={current === "path" ? "dates" : "path"} />}
           <form action={logout}>
             <button type="submit" aria-label="Sign out" title="Sign out" className="btn-round">
               <LineIcon>
