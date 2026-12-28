@@ -1,6 +1,7 @@
 import { upload } from "@vercel/blob/client";
 import exifr from "exifr";
 import { addPhotos } from "./actions";
+import type { PickedPhoto } from "./selection";
 
 const PARALLEL_UPLOADS = 3;
 
@@ -41,7 +42,7 @@ function safeName(name: string): string {
 }
 
 /** Reads the camera date and GPS position from the photo, when present. */
-export async function readPhotoInfo(file: File): Promise<PhotoInfo> {
+async function readPhotoInfo(file: File): Promise<PhotoInfo> {
   let takenAt: string | null = null;
   let latitude: number | null = null;
   let longitude: number | null = null;
@@ -68,12 +69,23 @@ export async function readPhotoInfo(file: File): Promise<PhotoInfo> {
   return { takenAt, latitude, longitude };
 }
 
+/** Gets photos ready to show and upload. */
+export function readPhotos(files: File[]): Promise<PickedPhoto[]> {
+  return Promise.all(
+    files.map(async (file) => ({
+      id: crypto.randomUUID(),
+      file,
+      previewUrl: URL.createObjectURL(file),
+      info: await readPhotoInfo(file),
+      caption: "",
+    })),
+  );
+}
+
 export type UploadOutcome = {
   /** The saved photos' ids, in the order the photos were given. Null for any that failed. */
   ids: (string | null)[];
   failed: number;
-  filledDate: boolean;
-  filledLocation: boolean;
 };
 
 /** Uploads photos to an existing entry, a few at a time. A failed photo doesn't stop the rest. */
@@ -81,14 +93,10 @@ export async function uploadPhotos(
   entryId: string,
   photos: NewPhoto[],
   onUpdate: (index: number, update: UploadUpdate) => void,
-  /** Whether the photos' GPS may fill in the date's location if it's empty. */
-  fillLocation = true,
 ): Promise<UploadOutcome> {
   const outcome: UploadOutcome = {
     ids: photos.map(() => null),
     failed: 0,
-    filledDate: false,
-    filledLocation: false,
   };
 
   async function uploadOne({ file, caption }: NewPhoto, index: number) {
@@ -104,15 +112,11 @@ export async function uploadPhotos(
         onUploadProgress: ({ percentage }) => onUpdate(index, { progress: Math.round(percentage) }),
       });
       // Save each photo as soon as it's uploaded, so closing the page mid-batch loses nothing finished.
-      const result = await addPhotos(
-        entryId,
-        [{ pathname: blob.pathname, originalFilename: file.name, caption, ...info }],
-        fillLocation,
-      );
+      const result = await addPhotos(entryId, [
+        { pathname: blob.pathname, originalFilename: file.name, caption, ...info },
+      ]);
       if (result.error) throw new Error(result.error);
       outcome.ids[index] = result.ids[0] ?? null;
-      outcome.filledDate ||= result.filledDate;
-      outcome.filledLocation ||= result.filledLocation;
       onUpdate(index, { state: "done", progress: 100 });
     } catch (error) {
       outcome.failed++;
