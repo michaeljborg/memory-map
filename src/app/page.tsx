@@ -15,6 +15,7 @@ export default async function HomePage() {
       <main className="mx-auto w-full max-w-3xl flex-1 p-4">
         <TitleRow
           title="Our dates"
+          isSticky
           action={{ href: "/entries/new", label: "New date", icon: <path d="M12 5v14M5 12h14" /> }}
         />
 
