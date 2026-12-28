@@ -27,10 +27,13 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
       <Header />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 p-4">
         <div>
-          <Link href="/" className="text-sm font-semibold text-muted hover:text-ink">
-            ← All dates
-          </Link>
-          <h1 className="title mt-1 break-words">{entry.title}</h1>
+          {/* A long title wraps beside the button, which stays level with its first line. */}
+          <div className="mb-2 flex items-start justify-between gap-3">
+            <h1 className="title min-w-0 break-words">{entry.title}</h1>
+            <Link href="/" className="btn-secondary btn-small">
+              ← All dates
+            </Link>
+          </div>
           {entry.latitude != null && entry.longitude != null && (
             <p className="text-xs text-muted">
               📍 Map position {entry.latitude.toFixed(5)}, {entry.longitude.toFixed(5)} (from photo GPS)
