@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listEntries, smallPhotoUrl } from "@/lib/entries";
 import { requireSignIn } from "@/lib/session";
+import { BackToTop } from "./back-to-top";
 import { formatDay } from "./format";
 import { Header } from "./header";
 import { TitleRow } from "./title-row";
@@ -61,6 +62,7 @@ export default async function HomePage() {
           </ul>
         )}
       </main>
+      <BackToTop />
     </>
   );
 }
