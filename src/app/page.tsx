@@ -11,17 +11,13 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Stays in place while the dates scroll under it. */}
-      <div className="sticky top-0 z-10 border-b-4 border-plum bg-lavender">
-        <Header />
-        <div className="mx-auto -mb-1 w-full max-w-3xl px-4 pt-4">
-          <TitleRow
-            title="Our dates"
-            action={{ href: "/entries/new", label: "New date", icon: <path d="M12 5v14M5 12h14" /> }}
-          />
-        </div>
-      </div>
+      <Header />
       <main className="mx-auto w-full max-w-3xl flex-1 p-4">
+        <TitleRow
+          title="Our dates"
+          action={{ href: "/entries/new", label: "New date", icon: <path d="M12 5v14M5 12h14" /> }}
+        />
+
         {list.length === 0 ? (
           <p className="empty p-8">
             No dates yet. Add the first one, then upload its photos.
