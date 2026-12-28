@@ -48,6 +48,12 @@ export function NewEntryForm({
     window.history.pushState(null, "", `?step=${next}`);
   }
 
+  /** Back to the screen this was opened from, or the list of dates if it was opened directly. */
+  function leave() {
+    if (window.history.length > 1) router.back();
+    else router.push("/");
+  }
+
   async function add(files: File[]) {
     if (files.length === 0) return;
     setReading(true);
@@ -140,7 +146,7 @@ export function NewEntryForm({
           </span>
           <span className="text-sm max-md:hidden">or drop them here</span>
         </PhotoInput>
-        <div className="mt-5 flex justify-center">
+        <div className="mx-auto mt-5 flex w-fit flex-col gap-3">
           {photos.length > 0 ? (
             <button type="button" onClick={() => goTo("favourites")} className="btn-outline">
               Continue with {photos.length} {photos.length === 1 ? "photo" : "photos"}
@@ -155,6 +161,9 @@ export function NewEntryForm({
               Skip, no photos yet
             </button>
           )}
+          <button type="button" onClick={leave} disabled={reading} className="btn-secondary">
+            ← Go back
+          </button>
         </div>
       </StepSection>
 
