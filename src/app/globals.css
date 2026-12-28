@@ -22,6 +22,8 @@
   --color-plum: #7a6cb8;
   --color-plum-dark: #4e4285;
   --color-gold: #ffc83d;
+  --color-soft: #fcf8ee;
+  --color-soft-dark: #d8d0be;
 
   --ease-spring: cubic-bezier(0.34, 1.8, 0.5, 1);
 
@@ -88,6 +90,7 @@
   /* Also used on labels that hold a file input, hence the :has() rules. */
   .btn-primary,
   .btn-secondary,
+  .btn-soft,
   .btn-outline {
     @apply inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-2 px-4 leading-none font-semibold whitespace-nowrap select-none;
     -webkit-tap-highlight-color: transparent;
@@ -120,8 +123,14 @@
     --edge: var(--color-plum-dark);
     @apply border-plum bg-plum text-white;
   }
+  /* For the quieter choices. */
+  .btn-soft {
+    --edge: var(--color-soft-dark);
+    @apply border-soft bg-soft text-ink;
+  }
   .btn-primary,
-  .btn-secondary {
+  .btn-secondary,
+  .btn-soft {
     box-shadow: 0 4px 0 var(--edge);
 
     &:active:not(:disabled, :has(:disabled)) {
