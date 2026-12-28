@@ -1,6 +1,6 @@
 "use client";
 
-import type { PickedPhoto } from "./selection";
+import type { PickedPhoto } from "../selection";
 
 /** The date's polaroids, each with its description beside it. */
 export function CaptionFields({

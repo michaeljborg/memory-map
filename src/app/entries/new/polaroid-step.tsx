@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { pickedStatus, PolaroidChoices } from "../polaroid-choices";
-import { PhotoInput } from "./photo-input";
-import { removeFromSelection, type Selection } from "./selection";
+import { PhotoInput } from "../photo-input";
+import { removeFromSelection, type Selection } from "../selection";
 
 /** All the date's photos, to pick its polaroids from. */
 export function PolaroidStep({

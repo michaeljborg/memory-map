@@ -1,6 +1,7 @@
 import { upload } from "@vercel/blob/client";
 import exifr from "exifr";
 import { addPhotos } from "./actions";
+import type { PickedPhoto } from "./selection";
 
 const PARALLEL_UPLOADS = 3;
 
@@ -41,7 +42,7 @@ function safeName(name: string): string {
 }
 
 /** Reads the camera date and GPS position from the photo, when present. */
-export async function readPhotoInfo(file: File): Promise<PhotoInfo> {
+async function readPhotoInfo(file: File): Promise<PhotoInfo> {
   let takenAt: string | null = null;
   let latitude: number | null = null;
   let longitude: number | null = null;
@@ -66,6 +67,19 @@ export async function readPhotoInfo(file: File): Promise<PhotoInfo> {
     // No location: that's fine.
   }
   return { takenAt, latitude, longitude };
+}
+
+/** Gets photos ready to show and upload. */
+export function readPhotos(files: File[]): Promise<PickedPhoto[]> {
+  return Promise.all(
+    files.map(async (file) => ({
+      id: crypto.randomUUID(),
+      file,
+      previewUrl: URL.createObjectURL(file),
+      info: await readPhotoInfo(file),
+      caption: "",
+    })),
+  );
 }
 
 export type UploadOutcome = {

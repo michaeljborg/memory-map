@@ -6,11 +6,11 @@ import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { PolaroidPile } from "../../polaroid-pile";
 import { createEntry, type FormState, setPolaroids } from "../actions";
 import { EntryForm } from "../entry-form";
-import { readPhotoInfo, uploadPhotos } from "../photo-upload";
+import { PhotoInput } from "../photo-input";
+import { readPhotos, uploadPhotos } from "../photo-upload";
+import { addToSelection, firstDay, firstLocation, isFull, pickedPolaroids, type Selection } from "../selection";
 import { CaptionFields } from "./caption-fields";
-import { PhotoInput } from "./photo-input";
 import { PolaroidStep } from "./polaroid-step";
-import { addToSelection, firstDay, firstLocation, isFull, pickedPolaroids, type Selection } from "./selection";
 
 const STEPS = ["photos", "favourites", "details"] as const;
 type Step = (typeof STEPS)[number];
@@ -57,15 +57,7 @@ export function NewEntryForm({
   async function add(files: File[]) {
     if (files.length === 0) return;
     setReading(true);
-    const added = await Promise.all(
-      files.map(async (file) => ({
-        id: crypto.randomUUID(),
-        file,
-        previewUrl: URL.createObjectURL(file),
-        info: await readPhotoInfo(file),
-        caption: "",
-      })),
-    );
+    const added = await readPhotos(files);
     setSelection((current) => addToSelection(current, added));
     setReading(false);
     if (step === "photos") goTo("favourites");
