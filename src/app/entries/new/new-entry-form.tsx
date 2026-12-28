@@ -148,12 +148,12 @@ export function NewEntryForm({
               type="button"
               onClick={() => goTo("details")}
               disabled={reading}
-              className="btn-secondary"
+              className="btn-soft h-10"
             >
               Skip, no photos yet
             </button>
           )}
-          <button type="button" onClick={leave} disabled={reading} className="btn-secondary">
+          <button type="button" onClick={leave} disabled={reading} className="btn-soft h-10">
             ← Go back
           </button>
         </div>
