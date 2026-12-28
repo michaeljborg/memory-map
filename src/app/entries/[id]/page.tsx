@@ -5,6 +5,7 @@ import { formatLocation } from "@/lib/location";
 import { countPolaroids } from "@/lib/polaroids";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../../header";
+import { LineIcon } from "../../line-icon";
 import { DeleteEntryButton } from "./delete-entry-button";
 import { EntryEditor } from "./entry-editor";
 
@@ -34,8 +35,11 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
         {/* A long title wraps beside the button, which stays level with its first line. */}
         <div className="flex items-start justify-between gap-3">
           <h1 className="title min-w-0 break-words">{entry.title}</h1>
-          <Link href="/" className="btn-secondary btn-small w-32">
-            ← All dates
+          <Link href="/" className="btn-secondary btn-small w-32 [&>svg]:stroke-[2.8]">
+            <LineIcon>
+              <path d="M19 12H5.5M11.5 5.5 5 12l6.5 6.5" />
+            </LineIcon>
+            All dates
           </Link>
         </div>
 
