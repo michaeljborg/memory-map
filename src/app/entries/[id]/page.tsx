@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEntry, photoUrl, smallPhotoUrl } from "@/lib/entries";
+import { formatLocation } from "@/lib/location";
 import { countPolaroids } from "@/lib/polaroids";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../../header";
@@ -26,19 +27,12 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
     <>
       <Header />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 p-4">
-        <div>
-          {/* A long title wraps beside the button, which stays level with its first line. */}
-          <div className="mb-2 flex items-start justify-between gap-3">
-            <h1 className="title min-w-0 break-words">{entry.title}</h1>
-            <Link href="/" className="btn-secondary btn-small w-32">
-              ← All dates
-            </Link>
-          </div>
-          {entry.latitude != null && entry.longitude != null && (
-            <p className="text-xs text-muted">
-              📍 Map position {entry.latitude.toFixed(5)}, {entry.longitude.toFixed(5)} (from photo GPS)
-            </p>
-          )}
+        {/* A long title wraps beside the button, which stays level with its first line. */}
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="title min-w-0 break-words">{entry.title}</h1>
+          <Link href="/" className="btn-secondary btn-small w-32">
+            ← All dates
+          </Link>
         </div>
 
         <section>
@@ -49,6 +43,7 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
             values={{
               title: entry.title,
               placeName: entry.placeName,
+              location: formatLocation(entry.latitude, entry.longitude),
               dateOn: entry.dateOn,
               description: entry.description,
             }}

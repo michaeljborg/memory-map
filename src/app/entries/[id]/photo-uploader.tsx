@@ -29,7 +29,7 @@ export function PhotoUploader({ entryId }: { entryId: string }) {
 
     const newNotes: string[] = [];
     if (filledDate) newNotes.push("The day was filled in from the photos.");
-    if (filledLocation) newNotes.push("The map position was taken from the photos' GPS.");
+    if (filledLocation) newNotes.push("The location was filled in from the photos.");
     setNotes(newNotes);
     setBusy(false);
     if (inputRef.current) inputRef.current.value = "";

@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { entries, photos } from "@/db/schema";
 import { entryPhotoPrefix, isUuid } from "@/lib/entries";
+import { parseLocation } from "@/lib/location";
 import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { requireSignIn } from "@/lib/session";
 
@@ -21,17 +22,28 @@ function dateOrNull(value: string | null): string | null {
   return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 }
 
+/** The Location field as columns to save: both empty if it's blank, or null if it can't be read. */
+function locationColumns(formData: FormData) {
+  const value = text(formData, "location");
+  return value === null ? { latitude: null, longitude: null } : parseLocation(value);
+}
+
+const BAD_LOCATION = "Enter the location as latitude, longitude, like 43.62058, -79.37869.";
+
 /** Returns the new entry's id, so the form can upload its photos before moving on. */
 export async function createEntry(_state: FormState, formData: FormData): Promise<FormState> {
   await requireSignIn();
   const title = text(formData, "title");
   if (!title) return { error: "Give the date a title." };
+  const location = locationColumns(formData);
+  if (!location) return { error: BAD_LOCATION };
 
   const [entry] = await db
     .insert(entries)
     .values({
       title,
       placeName: text(formData, "placeName"),
+      ...location,
       dateOn: dateOrNull(text(formData, "dateOn")),
       description: text(formData, "description"),
     })
@@ -50,12 +62,15 @@ export async function updateEntry(
   if (!isUuid(entryId)) return { error: "Unknown entry." };
   const title = text(formData, "title");
   if (!title) return { error: "Give the date a title." };
+  const location = locationColumns(formData);
+  if (!location) return { error: BAD_LOCATION };
 
   await db
     .update(entries)
     .set({
       title,
       placeName: text(formData, "placeName"),
+      ...location,
       dateOn: dateOrNull(text(formData, "dateOn")),
       description: text(formData, "description"),
       updatedAt: new Date(),
@@ -109,8 +124,15 @@ function finiteOrNull(value: unknown, limit: number): number | null {
     : null;
 }
 
-/** Records photos that the browser already uploaded to Blob. */
-export async function addPhotos(entryId: string, uploaded: UploadedPhoto[]): Promise<AddPhotosResult> {
+/**
+ * Records photos that the browser already uploaded to Blob. Without `fillLocation`, an empty
+ * location stays empty even if the photos have one.
+ */
+export async function addPhotos(
+  entryId: string,
+  uploaded: UploadedPhoto[],
+  fillLocation = true,
+): Promise<AddPhotosResult> {
   await requireSignIn();
   const none = { ids: [], filledDate: false, filledLocation: false };
   if (!isUuid(entryId)) return { ...none, error: "Unknown entry." };
@@ -163,7 +185,7 @@ export async function addPhotos(entryId: string, uploaded: UploadedPhoto[]): Pro
   const withDate = rows.find((r) => r.takenAt);
   const withGps = rows.find((r) => r.latitude != null && r.longitude != null);
   const fillDate = !entry.dateOn && withDate?.takenAt;
-  const fillGps = entry.latitude == null && withGps;
+  const fillGps = fillLocation && entry.latitude == null && withGps;
   if (fillDate || fillGps) {
     await db
       .update(entries)

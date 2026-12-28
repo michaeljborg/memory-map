@@ -16,7 +16,7 @@ export const entries = pgTable("entries", {
   // The day of the date, e.g. "2026-12-15".
   dateOn: date("date_on", { mode: "string" }),
   description: text("description"),
-  // Map position. Filled from the first photo with GPS until a place search exists.
+  // Map position. Filled from the first photo with GPS, or typed in the Location field.
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   // How many polaroids were picked, if fewer than fit. Empty means as many as fit.

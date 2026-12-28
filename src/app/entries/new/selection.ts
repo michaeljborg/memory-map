@@ -1,3 +1,4 @@
+import { formatLocation } from "@/lib/location";
 import { MAX_POLAROIDS } from "@/lib/polaroids";
 import type { PhotoInfo } from "../photo-upload";
 
@@ -39,4 +40,10 @@ export function pickedPolaroids({ photos, polaroids }: Selection): PickedPhoto[]
 export function firstDay(photos: PickedPhoto[]): string | null {
   const times = photos.flatMap(({ info }) => info.takenAt ?? []).sort();
   return times[0]?.slice(0, 10) ?? null;
+}
+
+/** Where the first photo with a GPS position was taken, as shown in the Location field. */
+export function firstLocation(photos: PickedPhoto[]): string | null {
+  const found = photos.find(({ info }) => info.latitude !== null && info.longitude !== null);
+  return found ? formatLocation(found.info.latitude, found.info.longitude) : null;
 }

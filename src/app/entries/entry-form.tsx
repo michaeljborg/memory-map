@@ -6,6 +6,7 @@ import type { FormState } from "./actions";
 type Values = {
   title?: string | null;
   placeName?: string | null;
+  location?: string | null;
   dateOn?: string | null;
   description?: string | null;
 };
@@ -14,7 +15,7 @@ export function EntryForm({
   action,
   values = {},
   suggestedDay = null,
-  placeHint,
+  suggestedLocation = null,
   submitLabel,
   onBack,
   children,
@@ -23,17 +24,30 @@ export function EntryForm({
   values?: Values;
   /** Fills in the day, e.g. from photos, until someone sets it themselves. */
   suggestedDay?: string | null;
-  /** Shown under the place, e.g. that the photos know where they were taken. */
-  placeHint?: string;
+  /** Fills in the location the same way. */
+  suggestedLocation?: string | null;
   submitLabel: string;
   /** Adds a back button. */
   onBack?: () => void;
   /** More fields, shown last. */
   children?: ReactNode;
 }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const [typedLocation, setTypedLocation] = useState<string | null>(null);
+  const [state, formAction, pending] = useActionState(async (state: FormState, formData: FormData) => {
+    const result = await action(state, formData);
+    // Once saved, show the stored location again, so one filled in later by photos appears.
+    if (result?.saved) {
+      startTransition(() =>
+        setTypedLocation((typed) => (typed === formData.get("location") ? null : typed)),
+      );
+    }
+    return result;
+  }, undefined);
   const [chosenDay, setChosenDay] = useState(values.dateOn ?? null);
   const isSuggested = chosenDay === null && suggestedDay !== null;
+  const storedLocation = values.location ?? null;
+  const isLocationSuggested =
+    typedLocation === null && storedLocation === null && suggestedLocation !== null;
 
   return (
     <form
@@ -70,9 +84,26 @@ export function EntryForm({
             placeholder="Toronto Island"
             className="input"
           />
-          {placeHint && <p className="mt-1 text-sm text-success">{placeHint}</p>}
         </div>
         <div>
+          <label htmlFor="location" className="label">
+            Location (optional)
+          </label>
+          <input
+            id="location"
+            name="location"
+            value={typedLocation ?? storedLocation ?? suggestedLocation ?? ""}
+            onChange={(event) => setTypedLocation(event.target.value)}
+            placeholder="43.62058, -79.37869"
+            autoComplete="off"
+            className="input"
+          />
+          {isLocationSuggested && (
+            <p className="mt-1 text-sm text-success">Filled in from your photos.</p>
+          )}
+        </div>
+        {/* Beside the place on wide screens, with the location below it. */}
+        <div className="sm:col-start-2 sm:row-start-1">
           <label htmlFor="dateOn" className="label">
             Day
           </label>

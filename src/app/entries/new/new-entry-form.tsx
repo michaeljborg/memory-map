@@ -10,7 +10,7 @@ import { readPhotoInfo, uploadPhotos } from "../photo-upload";
 import { CaptionFields } from "./caption-fields";
 import { PhotoInput } from "./photo-input";
 import { PolaroidStep } from "./polaroid-step";
-import { addToSelection, firstDay, isFull, pickedPolaroids, type Selection } from "./selection";
+import { addToSelection, firstDay, firstLocation, isFull, pickedPolaroids, type Selection } from "./selection";
 
 const STEPS = ["photos", "favourites", "details"] as const;
 type Step = (typeof STEPS)[number];
@@ -98,6 +98,8 @@ export function NewEntryForm({
       (_index, { state }) => {
         if (state === "done") setUploaded((count) => (count ?? 0) + 1);
       },
+      // The form already offered the photos' location, so if it's empty it was cleared on purpose.
+      false,
     );
     // Photos are saved in the order their uploads finish, so the polaroids are set afterwards.
     // If one didn't upload, the next photo fills in, unless fewer were chosen.
@@ -185,11 +187,7 @@ export function NewEntryForm({
         <EntryForm
           action={save}
           suggestedDay={firstDay(photos)}
-          placeHint={
-            photos.some(({ info }) => info.latitude !== null)
-              ? "Map position found in your photos."
-              : undefined
-          }
+          suggestedLocation={firstLocation(photos)}
           submitLabel="Create date"
           onBack={() => window.history.back()}
         >

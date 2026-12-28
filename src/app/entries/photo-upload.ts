@@ -81,6 +81,8 @@ export async function uploadPhotos(
   entryId: string,
   photos: NewPhoto[],
   onUpdate: (index: number, update: UploadUpdate) => void,
+  /** Whether the photos' GPS may fill in the date's location if it's empty. */
+  fillLocation = true,
 ): Promise<UploadOutcome> {
   const outcome: UploadOutcome = {
     ids: photos.map(() => null),
@@ -102,9 +104,11 @@ export async function uploadPhotos(
         onUploadProgress: ({ percentage }) => onUpdate(index, { progress: Math.round(percentage) }),
       });
       // Save each photo as soon as it's uploaded, so closing the page mid-batch loses nothing finished.
-      const result = await addPhotos(entryId, [
-        { pathname: blob.pathname, originalFilename: file.name, caption, ...info },
-      ]);
+      const result = await addPhotos(
+        entryId,
+        [{ pathname: blob.pathname, originalFilename: file.name, caption, ...info }],
+        fillLocation,
+      );
       if (result.error) throw new Error(result.error);
       outcome.ids[index] = result.ids[0] ?? null;
       outcome.filledDate ||= result.filledDate;
