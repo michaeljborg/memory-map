@@ -104,7 +104,6 @@ export function EntryForm({
               name="location"
               value={typedLocation ?? storedLocation ?? suggestedLocation ?? ""}
               onChange={(event) => setTypedLocation(event.target.value)}
-              placeholder="43.62058, -79.37869"
               autoComplete="off"
               className="input"
             />
