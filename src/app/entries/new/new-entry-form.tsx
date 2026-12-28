@@ -150,7 +150,7 @@ export function NewEntryForm({
               type="button"
               onClick={() => goTo("details")}
               disabled={reading}
-              className="cursor-pointer p-3 font-semibold text-muted underline hover:text-ink"
+              className="btn-secondary"
             >
               Skip, no photos yet
             </button>
