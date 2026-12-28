@@ -30,7 +30,7 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
           {/* A long title wraps beside the button, which stays level with its first line. */}
           <div className="mb-2 flex items-start justify-between gap-3">
             <h1 className="title min-w-0 break-words">{entry.title}</h1>
-            <Link href="/" className="btn-secondary btn-small">
+            <Link href="/" className="btn-secondary btn-small w-32">
               ← All dates
             </Link>
           </div>
