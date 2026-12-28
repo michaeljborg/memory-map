@@ -5,11 +5,8 @@ import { formatLocation } from "@/lib/location";
 import { countPolaroids } from "@/lib/polaroids";
 import { requireSignIn } from "@/lib/session";
 import { Header } from "../../header";
-import { updateEntry } from "../actions";
-import { EntryForm } from "../entry-form";
 import { DeleteEntryButton } from "./delete-entry-button";
-import { PhotoGrid } from "./photo-grid";
-import { PhotoUploader } from "./photo-uploader";
+import { EntryEditor } from "./entry-editor";
 
 export default async function EntryPage({ params, searchParams }: PageProps<"/entries/[id]">) {
   await requireSignIn();
@@ -21,7 +18,14 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
   // picks weren't saved, so they need picking again.
   const query = await searchParams;
   const failed = Number(query.failed) || 0;
-  const startChoosing = query.choose === "1" && photos.length > 1;
+  const notice =
+    [
+      failed > 0 &&
+        `${failed === 1 ? "1 photo" : `${failed} photos`} didn't upload. The date is saved, so just add what's missing here.`,
+      query.choose === "1" && "Your favourites weren't saved. Star them again here.",
+    ]
+      .filter(Boolean)
+      .join(" ") || null;
 
   return (
     <>
@@ -35,55 +39,28 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/en
           </Link>
         </div>
 
-        <section>
-          {/* Remount when the stored day changes (e.g. filled from photos) so the form shows it. */}
-          <EntryForm
-            key={entry.dateOn ?? "no-day"}
-            action={updateEntry.bind(null, entry.id)}
-            values={{
-              title: entry.title,
-              placeName: entry.placeName,
-              location: formatLocation(entry.latitude, entry.longitude),
-              dateOn: entry.dateOn,
-              description: entry.description,
-            }}
-            submitLabel="Save details"
-          />
-        </section>
-
-        <section id="photos" className="scroll-mt-4 space-y-3">
-          <h2 className="title text-2xl">
-            Photos{" "}
-            <span className="font-display text-xl font-semibold text-muted">{photos.length}</span>
-          </h2>
-          {failed > 0 && (
-            <p className="notice">
-              {failed === 1 ? "1 photo" : `${failed} photos`} didn&apos;t upload. The date is saved,
-              so just add what&apos;s missing here.
-            </p>
-          )}
-          {startChoosing && (
-            <p className="notice">Your favourites weren&apos;t saved. Choose them again below.</p>
-          )}
-          <PhotoUploader entryId={entry.id} />
-          {photos.length > 0 && (
-            <PhotoGrid
-              entryId={entry.id}
-              title={entry.title}
-              polaroidCount={countPolaroids(photos.length, entry.polaroidCount)}
-              startChoosing={startChoosing}
-              photos={photos.map((photo) => ({
-                id: photo.id,
-                url: photoUrl(photo.blobPathname),
-                smallUrl: smallPhotoUrl(photo.blobPathname),
-                caption: photo.caption,
-                takenAt: photo.takenAt,
-                hasLocation: photo.latitude != null && photo.longitude != null,
-                originalFilename: photo.originalFilename,
-              }))}
-            />
-          )}
-        </section>
+        <EntryEditor
+          entryId={entry.id}
+          title={entry.title}
+          values={{
+            title: entry.title,
+            placeName: entry.placeName,
+            location: formatLocation(entry.latitude, entry.longitude),
+            dateOn: entry.dateOn,
+            description: entry.description,
+          }}
+          initialPhotos={photos.map((photo) => ({
+            id: photo.id,
+            url: photoUrl(photo.blobPathname),
+            smallUrl: smallPhotoUrl(photo.blobPathname),
+            filename: photo.originalFilename,
+            caption: photo.caption ?? "",
+          }))}
+          initialPolaroids={photos
+            .slice(0, countPolaroids(photos.length, entry.polaroidCount))
+            .map(({ id }) => id)}
+          notice={notice}
+        />
 
         <section className="border-t-2 border-ink/10 pt-4">
           <DeleteEntryButton entryId={entry.id} photoCount={photos.length} />

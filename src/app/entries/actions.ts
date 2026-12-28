@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { entries, photos } from "@/db/schema";
-import { entryPhotoPrefix, isUuid } from "@/lib/entries";
+import { entryExists, entryPhotoPrefix, isUuid } from "@/lib/entries";
 import { parseLocation } from "@/lib/location";
 import { MAX_POLAROIDS } from "@/lib/polaroids";
 import { requireSignIn } from "@/lib/session";
@@ -53,9 +53,19 @@ export async function createEntry(_state: FormState, formData: FormData): Promis
   return { id: entry.id };
 }
 
+/** What changed about an entry's photos, apart from new ones. */
+export type PhotoChanges = {
+  captions: { id: string; caption: string }[];
+  /** Ids of the photos to delete. */
+  removed: string[];
+  /** Ids of the picked polaroids, cover first, and whether that's as many as fit. */
+  polaroids: { ids: string[]; isFull: boolean } | null;
+};
+
+/** Saves an entry's details and the changes to its photos, all or nothing. */
 export async function updateEntry(
   entryId: string,
-  _state: FormState,
+  changes: PhotoChanges,
   formData: FormData,
 ): Promise<FormState> {
   await requireSignIn();
@@ -65,17 +75,52 @@ export async function updateEntry(
   const location = locationColumns(formData);
   if (!location) return { error: BAD_LOCATION };
 
-  await db
-    .update(entries)
-    .set({
-      title,
-      placeName: text(formData, "placeName"),
-      ...location,
-      dateOn: dateOrNull(text(formData, "dateOn")),
-      description: text(formData, "description"),
-      updatedAt: new Date(),
-    })
-    .where(eq(entries.id, entryId));
+  const rows = await photosInOrder(entryId);
+  const removed = rows.filter(({ id }) => changes.removed.includes(id));
+  const kept = rows.filter((row) => !removed.includes(row)).map(({ id }) => id);
+  const picked = [...new Set(changes.polaroids?.ids)]
+    .filter((id) => kept.includes(id))
+    .slice(0, MAX_POLAROIDS);
+  // Without photos the choice starts over.
+  const polaroidCount =
+    kept.length === 0 || changes.polaroids?.isFull ? null : picked.length || undefined;
+
+  // A batch is one transaction, so it can't end up half saved.
+  const [updated] = await db.batch([
+    db
+      .update(entries)
+      .set({
+        title,
+        placeName: text(formData, "placeName"),
+        ...location,
+        dateOn: dateOrNull(text(formData, "dateOn")),
+        description: text(formData, "description"),
+        polaroidCount,
+        updatedAt: new Date(),
+      })
+      .where(eq(entries.id, entryId))
+      .returning({ id: entries.id }),
+    ...changes.captions
+      .filter(({ id }) => kept.includes(id))
+      .map(({ id, caption }) =>
+        db
+          .update(photos)
+          .set({ caption: captionOrNull(caption) })
+          .where(eq(photos.id, id)),
+      ),
+    ...removed.map(({ id }) => db.delete(photos).where(eq(photos.id, id))),
+    ...(picked.length > 0 ? [putFirst(entryId, picked, kept)] : []),
+  ]);
+  if (updated.length === 0) return { error: "This date was deleted." };
+
+  if (removed.length > 0) {
+    try {
+      await del(removed.map(({ pathname }) => pathname));
+    } catch (error) {
+      // The photos are gone from the date. Only their files are left behind.
+      console.error("Couldn't delete photo files", error);
+    }
+  }
 
   revalidatePath("/");
   revalidatePath(`/entries/${entryId}`);
@@ -109,8 +154,6 @@ export type UploadedPhoto = {
 export type AddPhotosResult = {
   /** The saved photos' ids. */
   ids: string[];
-  filledDate: boolean;
-  filledLocation: boolean;
   error?: string;
 };
 
@@ -124,21 +167,12 @@ function finiteOrNull(value: unknown, limit: number): number | null {
     : null;
 }
 
-/**
- * Records photos that the browser already uploaded to Blob. Without `fillLocation`, an empty
- * location stays empty even if the photos have one.
- */
-export async function addPhotos(
-  entryId: string,
-  uploaded: UploadedPhoto[],
-  fillLocation = true,
-): Promise<AddPhotosResult> {
+/** Records photos that the browser already uploaded to Blob. */
+export async function addPhotos(entryId: string, uploaded: UploadedPhoto[]): Promise<AddPhotosResult> {
   await requireSignIn();
-  const none = { ids: [], filledDate: false, filledLocation: false };
-  if (!isUuid(entryId)) return { ...none, error: "Unknown entry." };
+  if (!isUuid(entryId)) return { ids: [], error: "Unknown entry." };
 
-  const [entry] = await db.select().from(entries).where(eq(entries.id, entryId));
-  if (!entry) return { ...none, error: "Unknown entry." };
+  if (!(await entryExists(entryId))) return { ids: [], error: "Unknown entry." };
 
   const prefix = entryPhotoPrefix(entryId);
   const [{ maxOrder }] = await db
@@ -173,7 +207,7 @@ export async function addPhotos(
       sortOrder: maxOrder + 1 + i,
     });
   }
-  if (rows.length === 0) return { ...none, error: "No photos could be saved." };
+  if (rows.length === 0) return { ids: [], error: "No photos could be saved." };
 
   const added = await db
     .insert(photos)
@@ -181,45 +215,34 @@ export async function addPhotos(
     .onConflictDoNothing({ target: photos.blobPathname })
     .returning({ id: photos.id });
 
-  // Fill in the entry's day and map position from the photos if they're still empty.
-  const withDate = rows.find((r) => r.takenAt);
-  const withGps = rows.find((r) => r.latitude != null && r.longitude != null);
-  const fillDate = !entry.dateOn && withDate?.takenAt;
-  const fillGps = fillLocation && entry.latitude == null && withGps;
-  if (fillDate || fillGps) {
-    await db
-      .update(entries)
-      .set({
-        ...(fillDate ? { dateOn: withDate!.takenAt!.slice(0, 10) } : {}),
-        ...(fillGps ? { latitude: withGps!.latitude, longitude: withGps!.longitude } : {}),
-        updatedAt: new Date(),
-      })
-      .where(eq(entries.id, entryId));
-  }
-
   revalidatePath("/");
   revalidatePath(`/entries/${entryId}`);
-  return {
-    ids: added.map(({ id }) => id),
-    filledDate: Boolean(fillDate),
-    filledLocation: Boolean(fillGps),
-  };
+  return { ids: added.map(({ id }) => id) };
 }
 
-export async function updateCaption(photoId: string, caption: string): Promise<void> {
-  await requireSignIn();
-  if (!isUuid(photoId)) return;
-  const [row] = await db
+function photosInOrder(entryId: string) {
+  return db
+    .select({ id: photos.id, pathname: photos.blobPathname })
+    .from(photos)
+    .where(eq(photos.entryId, entryId))
+    .orderBy(asc(photos.sortOrder), asc(photos.createdAt));
+}
+
+/** Moves the picked photos to the front, in the order given. The rest of `all` keep their order. */
+function putFirst(entryId: string, picked: string[], all: string[]) {
+  const ordered = sql.join(
+    [...picked, ...all.filter((id) => !picked.includes(id))].map((id) => sql`${id}`),
+    sql`, `,
+  );
+  return db
     .update(photos)
-    .set({ caption: captionOrNull(caption) })
-    .where(eq(photos.id, photoId))
-    .returning({ entryId: photos.entryId });
-  if (row) revalidatePath(`/entries/${row.entryId}`);
+    .set({ sortOrder: sql`array_position(array[${ordered}]::uuid[], ${photos.id}) - 1` })
+    .where(and(eq(photos.entryId, entryId), sql`${photos.id} in (${ordered})`));
 }
 
 /**
- * Moves the picked photos to the front, in the order given. The rest keep their order.
- * With `isFull`, as many were picked as fit, so photos added later can still join them.
+ * Makes the picked photos the polaroids, cover first. With `isFull`, as many were picked as fit,
+ * so photos added later can still join them.
  */
 export async function setPolaroids(
   entryId: string,
@@ -229,27 +252,15 @@ export async function setPolaroids(
   await requireSignIn();
   if (!isUuid(entryId) || !Array.isArray(photoIds)) return { error: "Unknown entry." };
 
-  const rows = await db
-    .select({ id: photos.id })
-    .from(photos)
-    .where(eq(photos.entryId, entryId))
-    .orderBy(asc(photos.sortOrder), asc(photos.createdAt));
-  const picked = [...new Set(photoIds)].filter((id) => rows.some((row) => row.id === id));
+  const all = (await photosInOrder(entryId)).map(({ id }) => id);
+  const picked = [...new Set(photoIds)].filter((id) => all.includes(id));
   if (picked.length === 0 || picked.length > MAX_POLAROIDS) {
     return { error: `Pick 1 to ${MAX_POLAROIDS} photos.` };
   }
 
-  const rest = rows.map((row) => row.id).filter((id) => !picked.includes(id));
-  const ordered = sql.join(
-    [...picked, ...rest].map((id) => sql`${id}`),
-    sql`, `,
-  );
   // A batch is one transaction, so the choice can't end up half saved.
   await db.batch([
-    db
-      .update(photos)
-      .set({ sortOrder: sql`array_position(array[${ordered}]::uuid[], ${photos.id}) - 1` })
-      .where(and(eq(photos.entryId, entryId), sql`${photos.id} in (${ordered})`)),
+    putFirst(entryId, picked, all),
     db
       .update(entries)
       .set({ polaroidCount: isFull ? null : picked.length })
@@ -259,36 +270,4 @@ export async function setPolaroids(
   revalidatePath("/");
   revalidatePath(`/entries/${entryId}`);
   return {};
-}
-
-export async function deletePhoto(photoId: string): Promise<void> {
-  await requireSignIn();
-  if (!isUuid(photoId)) return;
-  const [row] = await db
-    .select({ entryId: photos.entryId, pathname: photos.blobPathname })
-    .from(photos)
-    .where(eq(photos.id, photoId));
-  if (!row) return;
-  const first = await db
-    .select({ id: photos.id, polaroidCount: entries.polaroidCount })
-    .from(photos)
-    .innerJoin(entries, eq(entries.id, photos.entryId))
-    .where(eq(photos.entryId, row.entryId))
-    .orderBy(asc(photos.sortOrder), asc(photos.createdAt))
-    .limit(MAX_POLAROIDS);
-  const place = first.findIndex(({ id }) => id === photoId);
-  const count = first[0]?.polaroidCount ?? null;
-
-  await del(row.pathname);
-  await db.delete(photos).where(eq(photos.id, photoId));
-  // One polaroid fewer, or the next photo would take its place. But a date with photos always has
-  // a cover, and one without any starts over.
-  if (count !== null && place >= 0 && place < count) {
-    await db
-      .update(entries)
-      .set({ polaroidCount: first.length === 1 ? null : Math.max(1, count - 1) })
-      .where(eq(entries.id, row.entryId));
-  }
-  revalidatePath("/");
-  revalidatePath(`/entries/${row.entryId}`);
 }

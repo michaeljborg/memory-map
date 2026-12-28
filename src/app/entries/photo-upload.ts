@@ -86,8 +86,6 @@ export type UploadOutcome = {
   /** The saved photos' ids, in the order the photos were given. Null for any that failed. */
   ids: (string | null)[];
   failed: number;
-  filledDate: boolean;
-  filledLocation: boolean;
 };
 
 /** Uploads photos to an existing entry, a few at a time. A failed photo doesn't stop the rest. */
@@ -95,14 +93,10 @@ export async function uploadPhotos(
   entryId: string,
   photos: NewPhoto[],
   onUpdate: (index: number, update: UploadUpdate) => void,
-  /** Whether the photos' GPS may fill in the date's location if it's empty. */
-  fillLocation = true,
 ): Promise<UploadOutcome> {
   const outcome: UploadOutcome = {
     ids: photos.map(() => null),
     failed: 0,
-    filledDate: false,
-    filledLocation: false,
   };
 
   async function uploadOne({ file, caption }: NewPhoto, index: number) {
@@ -118,15 +112,11 @@ export async function uploadPhotos(
         onUploadProgress: ({ percentage }) => onUpdate(index, { progress: Math.round(percentage) }),
       });
       // Save each photo as soon as it's uploaded, so closing the page mid-batch loses nothing finished.
-      const result = await addPhotos(
-        entryId,
-        [{ pathname: blob.pathname, originalFilename: file.name, caption, ...info }],
-        fillLocation,
-      );
+      const result = await addPhotos(entryId, [
+        { pathname: blob.pathname, originalFilename: file.name, caption, ...info },
+      ]);
       if (result.error) throw new Error(result.error);
       outcome.ids[index] = result.ids[0] ?? null;
-      outcome.filledDate ||= result.filledDate;
-      outcome.filledLocation ||= result.filledLocation;
       onUpdate(index, { state: "done", progress: 100 });
     } catch (error) {
       outcome.failed++;
