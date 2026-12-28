@@ -119,7 +119,7 @@ export function NewEntryForm({
       <StepSection
         isShown={step === "photos" && !saving}
         title="Add your photos"
-        intro="Pick as many as you like. If they know when they were taken, we'll fill in the day."
+        intro="Date and location will autofill if your photos have them."
       >
         <PhotoInput onPick={add} disabled={reading} className="min-h-64 gap-4 p-6">
           <span aria-hidden className="flex">
