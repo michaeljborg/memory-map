@@ -1,7 +1,10 @@
 "use client";
 
-import { type ReactNode, startTransition, useActionState, useState } from "react";
+import { type ReactNode, startTransition, useActionState, useRef, useState } from "react";
+import { formatLocation, parseLocation } from "@/lib/location";
+import { LineIcon } from "../line-icon";
 import type { FormState } from "./actions";
+import { LocationPicker } from "./location-picker";
 
 type Values = {
   title?: string | null;
@@ -20,6 +23,7 @@ export function EntryForm({
   pendingLabel = "Saving…",
   disabled = false,
   isEdited = false,
+  onEdit,
   onBack,
   children,
 }: {
@@ -35,6 +39,8 @@ export function EntryForm({
   disabled?: boolean;
   /** Whether something changed since it was last saved. */
   isEdited?: boolean;
+  /** Called when someone changes any of the fields. */
+  onEdit?: () => void;
   /** Adds a back button. */
   onBack?: () => void;
   /** More fields, shown last. */
@@ -57,9 +63,14 @@ export function EntryForm({
   const storedLocation = values.location ?? null;
   const isLocationSuggested =
     typedLocation === null && storedLocation === null && suggestedLocation !== null;
+  const location = typedLocation ?? storedLocation ?? suggestedLocation ?? "";
+  const placeName = useRef<HTMLInputElement>(null);
+  // What the location picker opens with, while it's open.
+  const [picking, setPicking] = useState<{ query: string } | null>(null);
 
-  return (
+  const form = (
     <form
+      onInput={onEdit}
       // Not action={formAction}: React would clear what was typed if saving fails.
       onSubmit={(event) => {
         event.preventDefault();
@@ -88,6 +99,7 @@ export function EntryForm({
               Place
             </label>
             <input
+              ref={placeName}
               id="placeName"
               name="placeName"
               defaultValue={values.placeName ?? ""}
@@ -99,14 +111,28 @@ export function EntryForm({
             <label htmlFor="location" className="label">
               Location (optional)
             </label>
-            <input
-              id="location"
-              name="location"
-              value={typedLocation ?? storedLocation ?? suggestedLocation ?? ""}
-              onChange={(event) => setTypedLocation(event.target.value)}
-              autoComplete="off"
-              className="input"
-            />
+            <div className="relative">
+              <input
+                id="location"
+                name="location"
+                value={location}
+                onChange={(event) => setTypedLocation(event.target.value)}
+                autoComplete="off"
+                className="input pr-12"
+              />
+              <button
+                type="button"
+                onClick={() => setPicking({ query: placeName.current?.value ?? "" })}
+                aria-label="Pick on a map"
+                title="Pick on a map"
+                className="absolute top-0.5 right-0.5 grid h-11 w-11 cursor-pointer place-items-center rounded-xl text-plum transition-colors hover:text-ink"
+              >
+                <LineIcon>
+                  <path d="M12 21.5s7-6.3 7-11.5a7 7 0 0 0-14 0c0 5.2 7 11.5 7 11.5Z" />
+                  <circle cx="12" cy="10" r="2.5" />
+                </LineIcon>
+              </button>
+            </div>
             {isLocationSuggested && (
               <p className="mt-1 text-sm text-success">Filled in from your photos.</p>
             )}
@@ -157,5 +183,23 @@ export function EntryForm({
         {state?.saved && !pending && !isEdited && <p className="text-sm font-semibold text-success">Saved.</p>}
       </div>
     </form>
+  );
+
+  return (
+    <>
+      {form}
+      {/* Outside the form, since its search is a form too. */}
+      {picking && (
+        <LocationPicker
+          start={parseLocation(location)}
+          startQuery={picking.query}
+          onPick={({ latitude, longitude }) => {
+            setTypedLocation(formatLocation(latitude, longitude));
+            onEdit?.();
+          }}
+          onClose={() => setPicking(null)}
+        />
+      )}
+    </>
   );
 }

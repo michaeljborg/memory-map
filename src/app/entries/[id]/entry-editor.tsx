@@ -180,33 +180,32 @@ export function EntryEditor({
   }
 
   return (
-    <div onInput={() => setDirty(true)}>
-      <EntryForm
-        action={save}
-        values={values}
-        suggestedDay={firstDay(waiting)}
-        suggestedLocation={firstLocation(waiting)}
-        submitLabel="Save details"
-        pendingLabel={
-          progress
-            ? `Saving photo ${Math.min(progress.done + 1, progress.total)} of ${progress.total}…`
-            : undefined
-        }
-        disabled={reading}
-        isEdited={dirty}
-      >
-        <PhotoFields
-          title={title}
-          selection={selection}
-          onPick={(ids) => change((current) => ({ ...current, polaroids: ids }))}
-          onCaption={setCaption}
-          onAdd={add}
-          onRemove={remove}
-          reading={reading}
-          notice={shownNotice}
-        />
-      </EntryForm>
-    </div>
+    <EntryForm
+      action={save}
+      values={values}
+      suggestedDay={firstDay(waiting)}
+      suggestedLocation={firstLocation(waiting)}
+      submitLabel="Save details"
+      pendingLabel={
+        progress
+          ? `Saving photo ${Math.min(progress.done + 1, progress.total)} of ${progress.total}…`
+          : undefined
+      }
+      disabled={reading}
+      isEdited={dirty}
+      onEdit={() => setDirty(true)}
+    >
+      <PhotoFields
+        title={title}
+        selection={selection}
+        onPick={(ids) => change((current) => ({ ...current, polaroids: ids }))}
+        onCaption={setCaption}
+        onAdd={add}
+        onRemove={remove}
+        reading={reading}
+        notice={shownNotice}
+      />
+    </EntryForm>
   );
 }
 
@@ -218,7 +217,7 @@ function useLeaveWarning(active: boolean) {
     // Links inside the app don't unload the page. This runs before Next.js handles the click.
     const onClick = (event: MouseEvent) => {
       const link = event.target instanceof Element && event.target.closest("a[href]");
-      if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!link || link.getAttribute("target") === "_blank" || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (!confirm("Leave without saving your changes?")) {
         event.preventDefault();
         event.stopPropagation();
