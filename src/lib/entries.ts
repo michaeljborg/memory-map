@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { entries, photos } from "@/db/schema";
 
@@ -24,7 +24,8 @@ export function smallPhotoUrl(blobPathname: string): string {
   return photoUrl(blobPathname) + "?small";
 }
 
-export async function listEntries() {
+/** Every date, newest first, or only those without a location. */
+export async function listEntries({ withoutLocation = false } = {}) {
   return db
     .select({
       id: entries.id,
@@ -38,6 +39,7 @@ export async function listEntries() {
     })
     .from(entries)
     .leftJoin(photos, eq(photos.entryId, entries.id))
+    .where(withoutLocation ? or(isNull(entries.latitude), isNull(entries.longitude)) : undefined)
     .groupBy(entries.id)
     .orderBy(sql`${entries.dateOn} desc nulls first`, desc(entries.createdAt));
 }
