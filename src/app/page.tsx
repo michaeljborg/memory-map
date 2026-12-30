@@ -1,8 +1,7 @@
-import Link from "next/link";
-import { listEntries, smallPhotoUrl } from "@/lib/entries";
+import { listEntries } from "@/lib/entries";
 import { requireSignIn } from "@/lib/session";
 import { BackToTop } from "./back-to-top";
-import { formatDay } from "./format";
+import { DateList } from "./date-list";
 import { Header } from "./header";
 import { TitleRow } from "./title-row";
 
@@ -24,42 +23,7 @@ export default async function HomePage() {
             No dates yet. Add the first one, then upload its photos.
           </p>
         ) : (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {list.map((entry) => (
-              <li key={entry.id}>
-                <Link
-                  href={`/entries/${entry.id}`}
-                  className="card flex items-center gap-3.5 p-3 transition-transform duration-200 ease-spring hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:transition-none"
-                >
-                  <div className="h-20 w-20 shrink-0">
-                    {entry.coverPathname ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- private photos are served by our own route
-                      <img
-                        src={smallPhotoUrl(entry.coverPathname)}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full rounded-2xl bg-ink/10 object-cover"
-                      />
-                    ) : (
-                      <span className="empty flex h-full items-center justify-center rounded-2xl text-xs">
-                        None yet
-                      </span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-lg font-semibold">{entry.title}</p>
-                    {entry.placeName && (
-                      <p className="truncate text-sm text-muted">{entry.placeName}</p>
-                    )}
-                    <p className="text-sm text-muted">
-                      {formatDay(entry.dateOn) ?? "No day yet"} · {entry.photoCount}{" "}
-                      {entry.photoCount === 1 ? "photo" : "photos"}
-                    </p>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <DateList entries={list} />
         )}
       </main>
       <BackToTop />
