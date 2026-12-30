@@ -3,13 +3,22 @@ import { type listEntries, smallPhotoUrl } from "@/lib/entries";
 import { formatDay } from "./format";
 
 /** Dates as cards that open them. */
-export function DateList({ entries }: { entries: Awaited<ReturnType<typeof listEntries>> }) {
+export function DateList({
+  entries,
+  from,
+}: {
+  entries: Awaited<ReturnType<typeof listEntries>>;
+  /** Set for the list of dates without a location, so a date's back button returns there. */
+  from?: "no-location";
+}) {
+  const query = from ? `?from=${from}` : "";
+
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {entries.map((entry) => (
         <li key={entry.id}>
           <Link
-            href={`/entries/${entry.id}`}
+            href={`/entries/${entry.id}${query}`}
             className="card flex items-center gap-3.5 p-3 transition-transform duration-200 ease-spring hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:transition-none"
           >
             <div className="h-20 w-20 shrink-0">
