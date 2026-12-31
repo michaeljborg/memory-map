@@ -11,6 +11,10 @@ import { formatDay } from "../format";
 import { PhotoViewer } from "../photo-viewer";
 import { PolaroidPile } from "../polaroid-pile";
 import type { OpenAction, PathDate } from "./date-path";
+import { monthTint } from "./season-scenes";
+
+/** The month's colour behind text, fading out around it, so the pictures behind it don't show through. */
+const GLOW = "rounded-xl bg-(--tint) shadow-[0_0_10px_8px_var(--tint)]";
 
 /** The panel beside the path: what we did that day and a few of its photos. */
 export function DateDetails({
@@ -72,7 +76,7 @@ export function DateDetails({
       tabIndex={-1}
       inert={isClosing}
       aria-labelledby={`details-${date.id}`}
-      style={{ "--details-top": `${top}px` } as CSSProperties}
+      style={{ "--details-top": `${top}px`, "--tint": monthTint(date.dateOn ?? "") } as CSSProperties}
       className={`absolute right-0 bottom-0 outline-none transition-opacity ease-out motion-reduce:transition-none max-md:top-(--details-top) max-md:left-26 md:top-0 md:left-84 lg:right-auto lg:left-[calc(50%+1rem)] lg:w-120 ${
         isClosing ? "opacity-0 duration-200" : "duration-400 starting:opacity-0"
       }`}
@@ -82,11 +86,11 @@ export function DateDetails({
         className="sticky top-22 max-h-[calc(100dvh-6rem)] overflow-y-auto px-1 pt-2 pb-6 md:top-2 md:max-h-[calc(100dvh-1rem)] md:p-4"
       >
         <div className="flex items-start justify-between gap-1 md:gap-3">
-          <div className="min-w-0">
+          <div className={`min-w-0 ${GLOW}`}>
             <h2 id={`details-${date.id}`} className="font-display text-2xl leading-tight font-semibold break-words md:text-3xl">
               {date.title}
             </h2>
-            <p className="mt-1 text-sm font-semibold text-muted">
+            <p className="mt-1 text-sm font-semibold text-ink/75">
               {[date.placeName, formatDay(date.dateOn) ?? "No day yet"].filter(Boolean).join(" · ")}
             </p>
           </div>
@@ -99,7 +103,7 @@ export function DateDetails({
             ✕
           </button>
         </div>
-        {date.description && <p className="mt-3 whitespace-pre-line">{date.description}</p>}
+        {date.description && <p className={`mt-3 w-fit whitespace-pre-line ${GLOW}`}>{date.description}</p>}
 
         {date.photos.length > 0 ? (
           <DatePolaroids key={date.id} date={date} />
