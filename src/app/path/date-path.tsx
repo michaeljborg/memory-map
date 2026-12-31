@@ -252,9 +252,11 @@ export function DatePath({
 
   return (
     // No browser scroll anchoring: we do that ourselves, as Safari may not.
+    // Clipped on phones, where details that are fading out can reach below the end of the path. They
+    // would keep the page too tall, and it would jump once they're gone.
     <div
       ref={root}
-      className={`relative [overflow-anchor:none] max-md:overflow-x-clip ${
+      className={`relative [overflow-anchor:none] max-md:overflow-clip ${
         selectedId ? "" : `transition-[padding] ${SLIDE}`
       }`}
     >
@@ -263,7 +265,7 @@ export function DatePath({
         // bars on phones, a narrower path on tablets, and full size on large screens.
         // The dates follow data-open by CSS, so that opening one only re-renders its own month.
         data-open={selectedId ? "" : undefined}
-        className={`group/path transition-[width,margin] ${SLIDE} [--axis:50%] [--swing:76px] ${
+        className={`group/path pb-10 transition-[width,margin] ${SLIDE} [--axis:50%] [--swing:76px] ${
           selectedId
             ? "ml-0 w-full max-md:[--axis:46px] max-md:[--swing:14px] md:w-80 lg:ml-[calc(50%-29rem)] lg:w-md"
             : "ml-[max(0px,calc(50%-14rem))] w-[min(100%,28rem)]"
@@ -298,7 +300,7 @@ export function DatePath({
           alt="The two of us on a bench, watching the sun set over the water"
           width={344}
           height={232}
-          className="relative mb-10 h-auto w-full rounded-[22px] shadow-[0_6px_0_0_#d9785f]"
+          className="relative h-auto w-full rounded-[22px] shadow-[0_6px_0_0_#d9785f]"
         />
       </div>
     </div>
