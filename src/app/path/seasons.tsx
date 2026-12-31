@@ -1,10 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { decorate, monthTint, PICTURES } from "./season-scenes";
+import { decorate, type Decoration, monthTint, PICTURES } from "./season-scenes";
 import { BANNER, ROW } from "./trail";
 
 const LAVENDER = "var(--color-lavender)";
 
-/** The size of a picture in /seasons.webp, in px at scale 1, and how many there are across. */
+/** The size of a picture in the images of the seasons, in px at scale 1, and how many there are across. */
 const PICTURE = { width: 52, height: 56, columns: 8 };
 
 const MOTION = {
@@ -32,10 +32,12 @@ type SeasonMonth = {
 export function Seasons({
   months,
   openId,
+  isAnimated,
   slide,
 }: {
   months: SeasonMonth[];
   openId: string | null;
+  isAnimated: boolean;
   /** Classes that make the months grow and shrink in step with the path. */
   slide: string;
 }) {
@@ -80,6 +82,7 @@ export function Seasons({
           tintAbove={tints[i - 1] ?? tints[0]}
           width={width}
           isStill={settledId === openId}
+          isAnimated={isAnimated}
           slide={slide}
         />
       ))}
@@ -100,6 +103,7 @@ const MonthScene = memo(function MonthScene({
   tintAbove,
   width,
   isStill,
+  isAnimated,
   slide,
 }: {
   monthKey: string;
@@ -111,6 +115,7 @@ const MonthScene = memo(function MonthScene({
   width: number;
   /** Whether the path has finished sliding. */
   isStill: boolean;
+  isAnimated: boolean;
   slide: string;
 }) {
   const stretch = useRef<HTMLDivElement>(null);
@@ -139,7 +144,15 @@ const MonthScene = memo(function MonthScene({
         background: `linear-gradient(${tintAbove}, ${tint}) top / 100% 7rem no-repeat ${tint}`,
       }}
     >
-      {isNear && <Decorations monthKey={monthKey} trailStart={trailStart} rows={rows} width={width} />}
+      {isNear && (
+        <Decorations
+          monthKey={monthKey}
+          trailStart={trailStart}
+          rows={rows}
+          width={width}
+          isAnimated={isAnimated}
+        />
+      )}
       {/* Uncovered as the month grows, and covered up again before it's hidden. */}
       {isNear && width < 768 && (
         <div
@@ -147,7 +160,14 @@ const MonthScene = memo(function MonthScene({
             height > rows * ROW ? "" : "hidden"
           }`}
         >
-          <Decorations monthKey={monthKey} trailStart={trailStart} rows={rows} width={width} isGrowth />
+          <Decorations
+            monthKey={monthKey}
+            trailStart={trailStart}
+            rows={rows}
+            width={width}
+            isAnimated={isAnimated}
+            isGrowth
+          />
         </div>
       )}
     </div>
@@ -159,12 +179,14 @@ const Decorations = memo(function Decorations({
   trailStart,
   rows,
   width,
+  isAnimated,
   isGrowth = false,
 }: {
   monthKey: string;
   trailStart: number;
   rows: number;
   width: number;
+  isAnimated: boolean;
   /** For the part of the month that's only there while it fits open details. */
   isGrowth?: boolean;
 }) {
@@ -175,26 +197,37 @@ const Decorations = memo(function Decorations({
 
   return (
     <div className="animate-appear motion-reduce:animate-none">
-      {decorations.map(({ picture, x, y, scale, motion, delay }, i) => {
-        const index = PICTURES.indexOf(picture);
-        const width = PICTURE.width * scale;
-        const height = PICTURE.height * scale;
-        return (
-          <div
-            key={i}
-            className={`absolute bg-[url(/seasons.webp)] motion-reduce:animate-none ${motion ? MOTION[motion] : ""}`}
-            style={{
-              left: x - width / 2,
-              top: y - height / 2,
-              width,
-              height,
-              backgroundSize: `${PICTURE.columns * 100}% auto`,
-              backgroundPosition: `${-(index % PICTURE.columns) * width}px ${-Math.floor(index / PICTURE.columns) * height}px`,
-              animationDelay: motion ? `-${delay}s` : undefined,
-            }}
-          />
-        );
-      })}
+      {decorations.map((decoration, i) => (
+        <SeasonPicture key={i} decoration={decoration} isAnimated={isAnimated} />
+      ))}
     </div>
   );
 });
+
+/** One picture, cut out of the image in --season-pictures. */
+export function SeasonPicture({
+  decoration: { picture, x, y, scale, motion, delay },
+  isAnimated,
+}: {
+  decoration: Decoration;
+  isAnimated: boolean;
+}) {
+  const index = PICTURES.indexOf(picture);
+  const width = PICTURE.width * scale;
+  const height = PICTURE.height * scale;
+  const moves = isAnimated && motion;
+  return (
+    <div
+      className={`absolute bg-(image:--season-pictures) motion-reduce:animate-none ${moves ? MOTION[moves] : ""}`}
+      style={{
+        left: x - width / 2,
+        top: y - height / 2,
+        width,
+        height,
+        backgroundSize: `${PICTURE.columns * 100}% auto`,
+        backgroundPosition: `${-(index % PICTURE.columns) * width}px ${-Math.floor(index / PICTURE.columns) * height}px`,
+        animationDelay: moves ? `-${delay}s` : undefined,
+      }}
+    />
+  );
+}
