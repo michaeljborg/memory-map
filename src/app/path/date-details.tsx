@@ -69,8 +69,8 @@ export function DateDetails({
   }, [isClosing, dispatch]);
 
   return (
-    // Phones: next to the slim trail, inside the month and under its bar. Larger screens: beside
-    // the whole path. Either way the content stays in view while the path scrolls.
+    // Phones: next to the slim trail, level with the date, and scrolling away with it. Larger
+    // screens: beside the whole path, where the content stays in view while the path scrolls.
     <aside
       ref={panel}
       tabIndex={-1}
@@ -83,7 +83,7 @@ export function DateDetails({
     >
       <div
         ref={content}
-        className="sticky top-22 max-h-[calc(100dvh-6rem)] overflow-y-auto px-1 pt-2 pb-6 md:top-2 md:max-h-[calc(100dvh-1rem)] md:p-4"
+        className="max-h-[calc(100dvh-6rem)] overflow-y-auto px-1 pt-2 pb-6 md:sticky md:top-2 md:max-h-[calc(100dvh-1rem)] md:p-4"
       >
         <div className="flex items-start justify-between gap-1 md:gap-3">
           <div className={`min-w-0 ${GLOW}`}>
