@@ -4,7 +4,10 @@ import { LineIcon } from "./line-icon";
 import { Logo } from "./logo";
 import { logout } from "./login/actions";
 
-export async function Header({ current }: { current?: "path" | "no-location" }) {
+type Page = "path" | "no-location" | "settings";
+
+export async function Header({ current }: { current?: Page }) {
+  const hasPath = await canSeePath();
   return (
     <header>
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-4 pb-2">
@@ -12,8 +15,8 @@ export async function Header({ current }: { current?: "path" | "no-location" }) 
           <Logo />
         </Link>
         <div className="flex items-center gap-2">
-          {(await canSeePath()) && <ViewSwitch to={current === "path" ? "dates" : "path"} />}
-          <Menu current={current} />
+          {hasPath && <ViewSwitch to={current === "path" ? "dates" : "path"} />}
+          <Menu current={current} hasPath={hasPath} />
         </div>
       </div>
     </header>
@@ -23,8 +26,12 @@ export async function Header({ current }: { current?: "path" | "no-location" }) 
 const MENU_ITEM =
   "flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 font-semibold transition-colors hover:bg-lavender active:bg-lavender";
 
+function MenuDivider() {
+  return <hr className="-mx-1.5 my-1.5 border-t-2 border-ink/10" />;
+}
+
 /** The menu button and its dropdown. The browser closes it on Esc or a tap outside. */
-function Menu({ current }: { current?: "path" | "no-location" }) {
+function Menu({ current, hasPath }: { current?: Page; hasPath: boolean }) {
   return (
     <>
       <button type="button" popoverTarget="menu" aria-label="Menu" title="Menu" className="btn-round">
@@ -47,7 +54,21 @@ function Menu({ current }: { current?: "path" | "no-location" }) {
               </LineIcon>
               No location
             </Link>
-            <hr className="-mx-1.5 my-1.5 border-t-2 border-ink/10" />
+            <MenuDivider />
+          </>
+        )}
+        {/* It only has the path's settings so far. */}
+        {hasPath && current !== "settings" && (
+          <>
+            <Link href="/settings" className={MENU_ITEM}>
+              <LineIcon>
+                <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+                <circle cx="16" cy="7" r="3" />
+                <circle cx="8" cy="17" r="3" />
+              </LineIcon>
+              Settings
+            </Link>
+            <MenuDivider />
           </>
         )}
         <form action={logout}>
