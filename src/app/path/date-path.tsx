@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type CSSProperties, memo, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import { flushSync } from "react-dom";
 import { formatDay } from "../format";
+import { lookStyle, type PathLook } from "../settings/path-look";
 import { DateDetails } from "./date-details";
 import { monthStyle } from "./month-looks";
 import { monthTint } from "./season-scenes";
@@ -132,9 +133,11 @@ function monthHeight(dates: PathDate[], fit: Open["fit"]): number {
 
 export function DatePath({
   dates,
+  look,
   initialId = null,
 }: {
   dates: PathDate[];
+  look: PathLook;
   /** A date to start with open. */
   initialId?: string | null;
 }) {
@@ -261,20 +264,24 @@ export function DatePath({
     // would keep the page too tall, and it would jump once they're gone.
     <div
       ref={root}
+      style={lookStyle(look) as CSSProperties}
       className={`relative isolate [overflow-anchor:none] max-md:-mx-4 max-md:overflow-clip max-md:px-4 ${
         selectedId ? "" : `transition-[padding] ${SLIDE}`
       }`}
     >
-      <Seasons
-        months={months.map(({ key, dates, trailStart }) => ({
-          key,
-          trailStart,
-          rows: dates.length,
-          height: monthHeight(dates, fit),
-        }))}
-        openId={selectedId}
-        slide={SLIDE}
-      />
+      {look.background === "seasons" && (
+        <Seasons
+          months={months.map(({ key, dates, trailStart }) => ({
+            key,
+            trailStart,
+            rows: dates.length,
+            height: monthHeight(dates, fit),
+          }))}
+          openId={selectedId}
+          isAnimated={look.isAnimated}
+          slide={SLIDE}
+        />
+      )}
       <div
         // With a date open the path moves left to make room: a slim trail under full-width month
         // bars on phones, a narrower path on tablets, and full size on large screens.

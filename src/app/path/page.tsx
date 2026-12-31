@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listEntries, listPhotos, photoUrl, smallPhotoUrl } from "@/lib/entries";
+import { getPathLook } from "@/lib/path-look";
 import { countPolaroids } from "@/lib/polaroids";
 import { requirePathAccess } from "@/lib/session";
 import { Header } from "../header";
@@ -34,7 +35,7 @@ async function loadDates(): Promise<PathDate[]> {
 export default async function PathPage({ searchParams }: PageProps<"/path">) {
   await requirePathAccess();
   const { open } = await searchParams;
-  const dates = await loadDates();
+  const [dates, look] = await Promise.all([loadDates(), getPathLook()]);
 
   return (
     <>
@@ -60,7 +61,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
               .
             </p>
           ) : (
-            <DatePath dates={dates} initialId={dates.find(({ id }) => id === open)?.id} />
+            <DatePath dates={dates} look={look} initialId={dates.find(({ id }) => id === open)?.id} />
           )}
         </main>
       </div>
