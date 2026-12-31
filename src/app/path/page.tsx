@@ -39,28 +39,31 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
   return (
     <>
       <Header current="path" />
-      <main className="mx-auto w-full max-w-3xl flex-1 p-4">
-        <TitleRow
-          title="Our path"
-          action={
-            dates.length > 0
-              ? { href: "#path-end", label: "First date", icon: <path d="M12 5v14M6 13l6 6 6-6" /> }
-              : undefined
-          }
-        />
+      {/* The seasons behind the path are as wide as the window, scrollbar included. */}
+      <div className="flex-1 overflow-x-clip">
+        <main className="mx-auto w-full max-w-3xl p-4">
+          <TitleRow
+            title="Our path"
+            action={
+              dates.length > 0
+                ? { href: "#path-end", label: "First date", icon: <path d="M12 5v14M6 13l6 6 6-6" /> }
+                : undefined
+            }
+          />
 
-        {dates.length === 0 ? (
-          <p className="empty p-8">
-            No dates yet.{" "}
-            <Link href="/entries/new" className="underline">
-              Add the first one
-            </Link>
-            .
-          </p>
-        ) : (
-          <DatePath dates={dates} initialId={dates.find(({ id }) => id === open)?.id} />
-        )}
-      </main>
+          {dates.length === 0 ? (
+            <p className="empty p-8">
+              No dates yet.{" "}
+              <Link href="/entries/new" className="underline">
+                Add the first one
+              </Link>
+              .
+            </p>
+          ) : (
+            <DatePath dates={dates} initialId={dates.find(({ id }) => id === open)?.id} />
+          )}
+        </main>
+      </div>
     </>
   );
 }

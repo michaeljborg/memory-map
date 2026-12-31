@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { memo, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
+import { type CSSProperties, memo, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import { flushSync } from "react-dom";
 import { formatDay } from "../format";
 import { DateDetails } from "./date-details";
 import { monthStyle } from "./month-looks";
+import { monthTint } from "./season-scenes";
+import { Seasons } from "./seasons";
+import { BANNER, ROW, textWidth, trailX } from "./trail";
 
 export type PathPhoto = { url: string; smallUrl: string; caption: string | null };
 
@@ -25,36 +28,27 @@ export type PathDate = {
   href: string;
 };
 
-type Month = { key: string; label: string; dates: PathDate[]; firstIndex: number };
+type Month = {
+  key: string;
+  label: string;
+  dates: PathDate[];
+  /** How far down the trail it starts, in rows. */
+  trailStart: number;
+};
 
-// Path geometry in px. The trail is a sine wave and every date sits on it, one per row.
-// Its centre line and how far it swings come from --axis and --swing, set in DatePath, so it can
-// slim down to the left on phones while a date is open. Each piece slides there by itself, so every
-// piece needs the SLIDE classes and has to be there before the slide starts, or the trail breaks.
-const WIDTH = 320;
-const ROW = 300;
-const SWING = 76;
-const NODE = 76;
-const ROWS_PER_WAVE = 8;
+// The trail's centre line and how far it swings come from --axis and --swing, set in DatePath, so it
+// can slim down to the left on phones while a date is open. Each piece slides there by itself, so
+// every piece needs the SLIDE classes and has to be there before the slide starts, or the trail breaks.
 const SLIDE = "duration-500 ease-in-out motion-reduce:transition-none";
 /** How far down the screen the middle of an opened date ends up, just under its month bar. */
 const OPEN_Y = 134;
 
-/**
- * Where the trail is, `row` rows down the whole path: -1 is far left, 1 is far right.
- * Rounded because the server and browser can disagree on the last digits of Math.sin, which
- * React reports as a hydration mismatch.
- */
-function trailX(row: number): number {
-  return Math.round(Math.sin((row * 2 * Math.PI) / ROWS_PER_WAVE) * 1000) / 1000;
-}
-
 /** The piece of trail behind one month, lined up with the months before and after it. */
-function trailPoints(firstIndex: number, rows: number): string {
+function trailPoints(trailStart: number, rows: number): string {
   const steps = rows * 12;
   return Array.from({ length: steps + 1 }, (_, i) => {
     const row = (i / steps) * rows;
-    return `${trailX(firstIndex + row).toFixed(3)},${(row * ROW).toFixed(1)}`;
+    return `${trailX(trailStart + row).toFixed(3)},${(row * ROW).toFixed(1)}`;
   }).join(" ");
 }
 
@@ -115,17 +109,25 @@ function groupByMonth(dates: PathDate[]): Month[] {
     (b.dateOn ?? "9999").localeCompare(a.dateOn ?? "9999"),
   );
   const months: Month[] = [];
-  sorted.forEach((date, index) => {
+  sorted.forEach((date) => {
     const key = date.dateOn?.slice(0, 7) ?? "no-day";
     const current = months.at(-1);
     if (current?.key === key) {
       current.dates.push(date);
     } else {
       const label = date.dateOn ? monthLabel(key) : "No day yet";
-      months.push({ key, label, dates: [date], firstIndex: index });
+      // The trail carries on behind the banners, so it comes out from under one where it's heading.
+      const trailStart = current ? current.trailStart + current.dates.length + BANNER / ROW : 0;
+      months.push({ key, label, dates: [date], trailStart });
     }
   });
   return months;
+}
+
+/** How tall a month is under its banner: its rows, or more while it has to fit open details. */
+function monthHeight(dates: PathDate[], fit: Open["fit"]): number {
+  const rows = dates.length * ROW;
+  return fit && dates.some(({ id }) => id === fit.id) ? Math.max(rows, fit.height) : rows;
 }
 
 export function DatePath({
@@ -224,7 +226,10 @@ export function DatePath({
       if (isExtraVisible) return dispatch({ type: "shrink" });
       const y = centerY(stop);
       flushSync(() => dispatch({ type: "shrink" }));
-      month.getAnimations().forEach((animation) => animation.finish());
+      const scene = root.current?.querySelector(`[data-scene="${month.closest("section")?.id}"]`);
+      for (const element of [month, scene]) {
+        element?.getAnimations().forEach((animation) => animation.finish());
+      }
       const moved = centerY(stop) - y;
       if (moved) window.scrollBy({ top: moved, behavior: "instant" });
     };
@@ -252,18 +257,30 @@ export function DatePath({
 
   return (
     // No browser scroll anchoring: we do that ourselves, as Safari may not.
+    // Clipped on phones, where details that are fading out can reach below the end of the path. They
+    // would keep the page too tall, and it would jump once they're gone.
     <div
       ref={root}
-      className={`relative [overflow-anchor:none] max-md:overflow-x-clip ${
+      className={`relative isolate [overflow-anchor:none] max-md:-mx-4 max-md:overflow-clip max-md:px-4 ${
         selectedId ? "" : `transition-[padding] ${SLIDE}`
       }`}
     >
+      <Seasons
+        months={months.map(({ key, dates, trailStart }) => ({
+          key,
+          trailStart,
+          rows: dates.length,
+          height: monthHeight(dates, fit),
+        }))}
+        openId={selectedId}
+        slide={SLIDE}
+      />
       <div
         // With a date open the path moves left to make room: a slim trail under full-width month
         // bars on phones, a narrower path on tablets, and full size on large screens.
         // The dates follow data-open by CSS, so that opening one only re-renders its own month.
         data-open={selectedId ? "" : undefined}
-        className={`group/path transition-[width,margin] ${SLIDE} [--axis:50%] [--swing:76px] ${
+        className={`group/path pb-10 transition-[width,margin] ${SLIDE} [--axis:50%] [--swing:76px] ${
           selectedId
             ? "ml-0 w-full max-md:[--axis:46px] max-md:[--swing:14px] md:w-80 lg:ml-[calc(50%-29rem)] lg:w-md"
             : "ml-[max(0px,calc(50%-14rem))] w-[min(100%,28rem)]"
@@ -272,20 +289,20 @@ export function DatePath({
         <div className="mb-4 flex justify-center">
           <Link
             href="/entries/new"
-            className="empty bg-card px-6 py-4 font-semibold transition-colors hover:border-coral hover:text-ink"
+            className="empty flex h-15 items-center bg-card px-6 font-semibold transition-colors hover:border-coral hover:text-ink"
           >
             + Add our next date
           </Link>
         </div>
         {months.map((month) => {
-          const has = (id?: string | null) => month.dates.some((date) => date.id === id);
+          const has = (id: string | null) => month.dates.some((date) => date.id === id);
           return (
             <MonthSection
               key={month.key}
               month={month}
               selectedId={has(selectedId) ? selectedId : null}
               closingId={has(closingId) ? closingId : null}
-              fitHeight={fit && has(fit.id) ? fit.height : 0}
+              height={monthHeight(month.dates, fit)}
               dispatch={dispatch}
             />
           );
@@ -298,7 +315,7 @@ export function DatePath({
           alt="The two of us on a bench, watching the sun set over the water"
           width={344}
           height={232}
-          className="relative mb-10 h-auto w-full rounded-[22px] shadow-[0_6px_0_0_#d9785f]"
+          className="relative h-auto w-full rounded-[22px] shadow-[0_6px_0_0_#d9785f]"
         />
       </div>
     </div>
@@ -309,23 +326,27 @@ const MonthSection = memo(function MonthSection({
   month,
   selectedId,
   closingId,
-  fitHeight,
+  height,
   dispatch,
 }: {
   month: Month;
   /** The open date and the one fading out, if they're in this month. */
   selectedId: string | null;
   closingId: string | null;
-  /** How tall the month has to be to fit open details, or 0. */
-  fitHeight: number;
+  /** How tall it is under its banner: its rows, or more to fit open details. */
+  height: number;
   dispatch: (action: OpenAction) => void;
 }) {
-  const height = month.dates.length * ROW;
-  const points = trailPoints(month.firstIndex, month.dates.length);
-  const trailEnd = trailX(month.firstIndex + month.dates.length);
+  const rowsHeight = month.dates.length * ROW;
+  const points = trailPoints(month.trailStart, month.dates.length);
+  const trailEnd = trailX(month.trailStart + month.dates.length);
 
   return (
-    <section id={month.key} aria-labelledby={`${month.key}-title`} style={monthStyle(month.key)}>
+    <section
+      id={month.key}
+      aria-labelledby={`${month.key}-title`}
+      style={{ ...monthStyle(month.key), "--tint": monthTint(month.key) } as CSSProperties}
+    >
       <div className="@container sticky top-2 z-10 flex h-18 items-center rounded-[22px] bg-(--month) px-5 text-(--month-text) shadow-[0_6px_0_0_var(--month-edge)]">
         <div
           aria-hidden
@@ -346,16 +367,16 @@ const MonthSection = memo(function MonthSection({
       {/* On phones the details lie over this, next to the slim trail, and the month grows to fit them. */}
       <div className="max-md:relative">
         <div
-          data-rows={height}
-          data-height={Math.max(height, fitHeight)}
+          data-rows={rowsHeight}
+          data-height={height}
           className={`relative transition-[height] ${SLIDE}`}
-          style={{ height: Math.max(height, fitHeight) }}
+          style={{ height }}
         >
           <svg
             aria-hidden
-            viewBox={`-1 0 2 ${height}`}
+            viewBox={`-1 0 2 ${rowsHeight}`}
             preserveAspectRatio="none"
-            style={{ height }}
+            style={{ height: rowsHeight }}
             className={`absolute top-0 left-(--axis) w-[calc(var(--swing)*2)] -translate-x-1/2 overflow-visible fill-none transition-[left,width] ${SLIDE}`}
             strokeLinejoin="round"
           >
@@ -373,13 +394,13 @@ const MonthSection = memo(function MonthSection({
               strokeDasharray="10 12"
             />
           </svg>
-          <TrailExtension top={height} x={trailEnd} />
+          <TrailExtension top={rowsHeight} x={trailEnd} />
           <ol>
             {month.dates.map((date, i) => (
               <DateStop
                 key={date.id}
                 date={date}
-                x={trailX(month.firstIndex + i + 0.5)}
+                x={trailX(month.trailStart + i + 0.5)}
                 y={(i + 0.5) * ROW}
                 isMonthOpen={selectedId !== null}
                 isSelected={date.id === selectedId}
@@ -441,21 +462,23 @@ function DateStop({
 }) {
   // The text goes on whichever side of the node has more room.
   const textOnLeft = x > 0;
-  const textWidth = Math.round(WIDTH / 2 + Math.abs(x) * SWING - NODE / 2 - 12);
+  const width = textWidth(x);
   const coverUrl = date.photos[0]?.smallUrl;
   const text = (
-    <>
+    // With a date open the path has moved over the pictures of the seasons, so the text gets the
+    // month's colour behind it.
+    <span className="inline-block rounded-xl transition-[background-color,box-shadow] duration-300 group-data-open/path:bg-(--tint) group-data-open/path:shadow-[0_0_8px_5px_var(--tint)] motion-reduce:transition-none">
       <span className="line-clamp-2 leading-tight font-semibold">{date.title}</span>
       {date.placeName && (
-        <span className="my-0.5 block text-sm leading-tight wrap-break-word text-muted">{date.placeName}</span>
+        <span className="my-0.5 block text-sm leading-tight wrap-break-word text-ink/75">{date.placeName}</span>
       )}
-      <span className="block text-xs text-muted">{formatDay(date.dateOn) ?? "No day yet"}</span>
+      <span className="block text-xs text-ink/75">{formatDay(date.dateOn) ?? "No day yet"}</span>
       {date.photoCount > 0 && (
-        <span className="block text-xs text-muted">
+        <span className="block text-xs text-ink/75">
           {date.photoCount} {date.photoCount === 1 ? "photo" : "photos"}
         </span>
       )}
-    </>
+    </span>
   );
   const textClass =
     "absolute top-1/2 -translate-y-1/2 transition-opacity duration-200 motion-reduce:transition-none";
@@ -495,7 +518,7 @@ function DateStop({
                 ? "max-md:group-data-open/path:pointer-events-none max-md:group-data-open/path:opacity-0"
                 : ""
           }`}
-          style={{ width: textWidth }}
+          style={{ width }}
         >
           {text}
         </span>
@@ -506,7 +529,7 @@ function DateStop({
                 ? ""
                 : "group-data-open/path:pointer-events-auto group-data-open/path:opacity-100 group-data-open/path:delay-200"
             }`}
-            style={{ width: textWidth }}
+            style={{ width }}
           >
             {text}
           </span>
