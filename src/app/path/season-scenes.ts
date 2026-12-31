@@ -80,7 +80,7 @@ const MAX_GROWTH = 650;
  */
 export function decorate(
   monthKey: string,
-  { firstIndex, rows, width, isGrowth }: { firstIndex: number; rows: number; width: number; isGrowth: boolean },
+  { trailStart, rows, width, isGrowth }: { trailStart: number; rows: number; width: number; isGrowth: boolean },
 ): Decoration[] {
   const scene = sceneOf(monthKey);
   if (!scene || width === 0) return [];
@@ -97,10 +97,10 @@ export function decorate(
     const isBesideBanner = Math.abs(x - middle) > bannerHalf + room;
     if (!isBesideBanner && (y < BANNER + room + 6 || y > height - room)) return false;
     const row = (y - BANNER) / ROW;
-    if (Math.abs(x - middle - SWING * trailX(firstIndex + row)) < room + 15) return false;
+    if (Math.abs(x - middle - SWING * trailX(trailStart + row)) < room + 15) return false;
     const date = Math.min(Math.max(Math.floor(row), 0), rows - 1);
     if (Math.abs(row - date - 0.5) * ROW > 50 + room) return true;
-    const dateX = trailX(firstIndex + date + 0.5);
+    const dateX = trailX(trailStart + date + 0.5);
     // How far it is from the date, towards the side that its text is on.
     const across = (x - middle - SWING * dateX) * (dateX > 0 ? -1 : 1);
     return across < -NODE / 2 - room || across > NODE / 2 + 12 + textWidth(dateX) + room / 2;

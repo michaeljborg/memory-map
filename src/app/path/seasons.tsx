@@ -19,7 +19,7 @@ const SLIDE_TIME = 550;
 
 type SeasonMonth = {
   key: string;
-  firstIndex: number;
+  trailStart: number;
   rows: number;
   /** How tall it is under its banner right now, which is more than its rows while a date is open. */
   height: number;
@@ -73,7 +73,7 @@ export function Seasons({
         <MonthScene
           key={month.key}
           monthKey={month.key}
-          firstIndex={month.firstIndex}
+          trailStart={month.trailStart}
           rows={month.rows}
           height={month.height}
           tint={tints[i]}
@@ -93,7 +93,7 @@ export function Seasons({
 
 const MonthScene = memo(function MonthScene({
   monthKey,
-  firstIndex,
+  trailStart,
   rows,
   height,
   tint,
@@ -103,7 +103,7 @@ const MonthScene = memo(function MonthScene({
   slide,
 }: {
   monthKey: string;
-  firstIndex: number;
+  trailStart: number;
   rows: number;
   height: number;
   tint: string;
@@ -139,7 +139,7 @@ const MonthScene = memo(function MonthScene({
         background: `linear-gradient(${tintAbove}, ${tint}) top / 100% 7rem no-repeat ${tint}`,
       }}
     >
-      {isNear && <Decorations monthKey={monthKey} firstIndex={firstIndex} rows={rows} width={width} />}
+      {isNear && <Decorations monthKey={monthKey} trailStart={trailStart} rows={rows} width={width} />}
       {/* Uncovered as the month grows, and covered up again before it's hidden. */}
       {isNear && width < 768 && (
         <div
@@ -147,7 +147,7 @@ const MonthScene = memo(function MonthScene({
             height > rows * ROW ? "" : "hidden"
           }`}
         >
-          <Decorations monthKey={monthKey} firstIndex={firstIndex} rows={rows} width={width} isGrowth />
+          <Decorations monthKey={monthKey} trailStart={trailStart} rows={rows} width={width} isGrowth />
         </div>
       )}
     </div>
@@ -156,21 +156,21 @@ const MonthScene = memo(function MonthScene({
 
 const Decorations = memo(function Decorations({
   monthKey,
-  firstIndex,
+  trailStart,
   rows,
   width,
   isGrowth = false,
 }: {
   monthKey: string;
-  firstIndex: number;
+  trailStart: number;
   rows: number;
   width: number;
   /** For the part of the month that's only there while it fits open details. */
   isGrowth?: boolean;
 }) {
   const decorations = useMemo(
-    () => decorate(monthKey, { firstIndex, rows, width, isGrowth }),
-    [monthKey, firstIndex, rows, width, isGrowth],
+    () => decorate(monthKey, { trailStart, rows, width, isGrowth }),
+    [monthKey, trailStart, rows, width, isGrowth],
   );
 
   return (

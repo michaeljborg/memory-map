@@ -1,4 +1,4 @@
-// Path geometry in px. The trail is a sine wave and every date sits on it, one per row.
+// Path geometry in px. The trail is a sine wave that runs on behind the banners. Every date sits on it, one per row.
 export const WIDTH = 320;
 export const ROW = 300;
 export const SWING = 76;

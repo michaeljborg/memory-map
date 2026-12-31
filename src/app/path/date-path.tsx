@@ -8,7 +8,7 @@ import { DateDetails } from "./date-details";
 import { monthStyle } from "./month-looks";
 import { monthTint } from "./season-scenes";
 import { Seasons } from "./seasons";
-import { ROW, textWidth, trailX } from "./trail";
+import { BANNER, ROW, textWidth, trailX } from "./trail";
 
 export type PathPhoto = { url: string; smallUrl: string; caption: string | null };
 
@@ -28,7 +28,13 @@ export type PathDate = {
   href: string;
 };
 
-type Month = { key: string; label: string; dates: PathDate[]; firstIndex: number };
+type Month = {
+  key: string;
+  label: string;
+  dates: PathDate[];
+  /** How far down the trail it starts, in rows. */
+  trailStart: number;
+};
 
 // The trail's centre line and how far it swings come from --axis and --swing, set in DatePath, so it
 // can slim down to the left on phones while a date is open. Each piece slides there by itself, so
@@ -38,11 +44,11 @@ const SLIDE = "duration-500 ease-in-out motion-reduce:transition-none";
 const OPEN_Y = 134;
 
 /** The piece of trail behind one month, lined up with the months before and after it. */
-function trailPoints(firstIndex: number, rows: number): string {
+function trailPoints(trailStart: number, rows: number): string {
   const steps = rows * 12;
   return Array.from({ length: steps + 1 }, (_, i) => {
     const row = (i / steps) * rows;
-    return `${trailX(firstIndex + row).toFixed(3)},${(row * ROW).toFixed(1)}`;
+    return `${trailX(trailStart + row).toFixed(3)},${(row * ROW).toFixed(1)}`;
   }).join(" ");
 }
 
@@ -103,14 +109,16 @@ function groupByMonth(dates: PathDate[]): Month[] {
     (b.dateOn ?? "9999").localeCompare(a.dateOn ?? "9999"),
   );
   const months: Month[] = [];
-  sorted.forEach((date, index) => {
+  sorted.forEach((date) => {
     const key = date.dateOn?.slice(0, 7) ?? "no-day";
     const current = months.at(-1);
     if (current?.key === key) {
       current.dates.push(date);
     } else {
       const label = date.dateOn ? monthLabel(key) : "No day yet";
-      months.push({ key, label, dates: [date], firstIndex: index });
+      // The trail carries on behind the banners, so it comes out from under one where it's heading.
+      const trailStart = current ? current.trailStart + current.dates.length + BANNER / ROW : 0;
+      months.push({ key, label, dates: [date], trailStart });
     }
   });
   return months;
@@ -258,9 +266,9 @@ export function DatePath({
       }`}
     >
       <Seasons
-        months={months.map(({ key, dates, firstIndex }) => ({
+        months={months.map(({ key, dates, trailStart }) => ({
           key,
-          firstIndex,
+          trailStart,
           rows: dates.length,
           height: monthHeight(dates, fit),
         }))}
@@ -330,8 +338,8 @@ const MonthSection = memo(function MonthSection({
   dispatch: (action: OpenAction) => void;
 }) {
   const rowsHeight = month.dates.length * ROW;
-  const points = trailPoints(month.firstIndex, month.dates.length);
-  const trailEnd = trailX(month.firstIndex + month.dates.length);
+  const points = trailPoints(month.trailStart, month.dates.length);
+  const trailEnd = trailX(month.trailStart + month.dates.length);
 
   return (
     <section
@@ -392,7 +400,7 @@ const MonthSection = memo(function MonthSection({
               <DateStop
                 key={date.id}
                 date={date}
-                x={trailX(month.firstIndex + i + 0.5)}
+                x={trailX(month.trailStart + i + 0.5)}
                 y={(i + 0.5) * ROW}
                 isMonthOpen={selectedId !== null}
                 isSelected={date.id === selectedId}
