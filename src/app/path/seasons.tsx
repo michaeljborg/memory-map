@@ -4,6 +4,10 @@ import { BANNER, ROW } from "./trail";
 
 const LAVENDER = "var(--color-lavender)";
 
+/** How far one month's colour runs into the next, and the last one into lavender, in px. */
+export const BLEND = 112;
+export const END_BLEND = 240;
+
 /** The size of a picture in the images of the seasons, in px at scale 1, and how many there are across. */
 const PICTURE = { width: 52, height: 56, columns: 8 };
 
@@ -88,7 +92,7 @@ export function Seasons({
       ))}
       <div
         className="grow"
-        style={{ background: `linear-gradient(${tints.at(-1)}, ${LAVENDER} 15rem)` }}
+        style={{ background: `linear-gradient(${tints.at(-1)}, ${LAVENDER} ${END_BLEND}px)` }}
       />
     </div>
   );
@@ -141,7 +145,7 @@ const MonthScene = memo(function MonthScene({
       // One colour runs into the next behind the banner.
       style={{
         height: BANNER + height,
-        background: `linear-gradient(${tintAbove}, ${tint}) top / 100% 7rem no-repeat ${tint}`,
+        background: `linear-gradient(${tintAbove}, ${tint}) top / 100% ${BLEND}px no-repeat ${tint}`,
       }}
     >
       {isNear && (

@@ -9,6 +9,7 @@ import { DateDetails } from "./date-details";
 import { monthStyle } from "./month-looks";
 import { monthTint } from "./season-scenes";
 import { Seasons } from "./seasons";
+import { TopTint } from "./top-tint";
 import { BANNER, ROW, textWidth, trailX } from "./trail";
 
 export type PathPhoto = { url: string; smallUrl: string; caption: string | null };
@@ -42,7 +43,7 @@ type Month = {
 // every piece needs the SLIDE classes and has to be there before the slide starts, or the trail breaks.
 const SLIDE = "duration-500 ease-in-out motion-reduce:transition-none";
 /** How far down the screen the middle of an opened date ends up, just under its month bar. */
-const OPEN_Y = 134;
+const OPEN_Y = 138;
 
 /** The piece of trail behind one month, lined up with the months before and after it. */
 function trailPoints(trailStart: number, rows: number): string {
@@ -142,6 +143,7 @@ export function DatePath({
   initialId?: string | null;
 }) {
   const months = useMemo(() => groupByMonth(dates), [dates]);
+  const monthKeys = useMemo(() => months.map(({ key }) => key), [months]);
   const [{ selectedId, closingId, fit }, dispatch] = useReducer(openReducer, {
     selectedId: initialId,
     closingId: null,
@@ -282,6 +284,7 @@ export function DatePath({
           slide={SLIDE}
         />
       )}
+      <TopTint path={root} monthKeys={monthKeys} />
       <div
         // With a date open the path moves left to make room: a slim trail under full-width month
         // bars on phones, a narrower path on tablets, and full size on large screens.
@@ -354,7 +357,7 @@ const MonthSection = memo(function MonthSection({
       aria-labelledby={`${month.key}-title`}
       style={{ ...monthStyle(month.key), "--tint": monthTint(month.key) } as CSSProperties}
     >
-      <div className="@container sticky top-2 z-10 flex h-18 items-center rounded-[22px] bg-(--month) px-5 text-(--month-text) shadow-[0_6px_0_0_var(--month-edge)]">
+      <div className="@container sticky top-3 z-10 flex h-18 items-center rounded-[22px] bg-(--month) px-5 text-(--month-text) shadow-[0_6px_0_0_var(--month-edge)]">
         <div
           aria-hidden
           // The picture keeps its size and is cut off on the left. On banners narrower than
